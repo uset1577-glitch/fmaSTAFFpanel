@@ -1054,14 +1054,6 @@
       padding-top: 2px;
     }
 
-    .discord-msg-content {
-      margin: 0 0 8px 50px;
-      color: #f2f3f5;
-      font-size: 14px;
-      line-height: 1.4;
-      overflow-wrap: anywhere;
-    }
-
     .discord-bot-avatar {
       width: 40px;
       height: 40px;
@@ -4065,43 +4057,12 @@
         return lines.map(function (l) { return '> ' + l; }).join('\n');
       }
 
-      const REPORT_INTRO_TEMPLATES = [
-        'Hey, @{staff} ha publicado un nuevo reporte.',
-        'Oigan, @{staff} acaba de subir una nueva sanción en {server}.',
-        'Atención equipo: @{staff} registró un caso para {player}.',
-        'Nuevo reporte por aquí, @{staff} envió una entrada de {type}.',
-        'Por si no lo vieron, @{staff} ya dejó listo un reporte en {server}.',
-        'Buenas, @{staff} acaba de registrar un nuevo caso.',
-        'Actualización rápida: @{staff} mandó un reporte sobre {player}.',
-        'Listo equipo, @{staff} compartió una sanción en {server}.',
-        'Échenle un ojo: @{staff} acaba de publicar un reporte.',
-        'Paso a avisar que @{staff} registró un nuevo {type} para {player}.',
-        'Ya quedó arriba el reporte que envió @{staff}.',
-        'Anotado por aquí: @{staff} reportó una incidencia en {server}.'
-      ];
-
-      function buildRandomIntroLine(report, forcedIndex) {
-        const staff = String(report.staffAlias || (state.session ? state.session.alias : 'STAFF')).trim().replace(/\s+/g, ' ');
-        const player = String(report.player || 'un jugador').trim();
-        const server = String(report.server || 'el servidor').trim();
-        const type = String(report.type || 'reporte').trim().toLowerCase();
-        const idx = (typeof forcedIndex === 'number' && forcedIndex >= 0)
-          ? (forcedIndex % REPORT_INTRO_TEMPLATES.length)
-          : Math.floor(Math.random() * REPORT_INTRO_TEMPLATES.length);
-        return REPORT_INTRO_TEMPLATES[idx]
-          .replace('{staff}', staff)
-          .replace('{player}', player)
-          .replace('{server}', server)
-          .replace('{type}', type);
-      }
-
       function buildDiscordEmbedPayload(report, countOverride) {
         const avatarUrl = getDiscordAvatarUrl();
         const pbTotal = typeof countOverride === 'number' ? countOverride : countReportsByPb(report.pb);
         const filesCount = (report.evidence || []).length;
         const typeLabel = String(report.type || 'Aviso');
         const sevLabel = String(report.severity || 'Leve').toUpperCase();
-        const introLine = buildRandomIntroLine(report);
         const descParts = [
           '**Motivo**\n' + formatDiscordQuote(report.reason || 'Sin motivo especificado.')
         ];
@@ -4124,8 +4085,6 @@
         return {
           username: 'FMA Staff',
           avatar_url: avatarUrl,
-          content: introLine,
-          allowed_mentions: { parse: [] },
           embeds: [{
             author: {
               name: 'FMA STAFF  |  REGISTRO DE SANCIONES',
@@ -4148,8 +4107,6 @@
       function buildPlainTextMessage(report) {
         const evCount = (report.evidence || []).length;
         const lines = [
-          buildRandomIntroLine(report),
-          '',
           'FMA STAFF  |  ' + String(report.type || 'Aviso').toUpperCase(),
           '--------------------------------',
           'Jugador: ' + (report.player || '-'),
@@ -4435,10 +4392,6 @@
         const notesText = String(data.notes || '').trim();
         const sevText = String(data.severity || 'Leve').toUpperCase();
         const countLabel = priorCount ? (priorCount + (priorCount === 1 ? ' reporte' : ' reportes')) : '-';
-        let previewSeed = 0;
-        const seedSource = String(data.id || (data.staffAlias || 'preview'));
-        for (let i = 0; i < seedSource.length; i++) previewSeed += seedSource.charCodeAt(i);
-        const introPreview = buildRandomIntroLine(data, previewSeed);
 
         return [
           '<div class="discord-msg-head">',
@@ -4449,7 +4402,6 @@
           '<span class="discord-timestamp">' + escapeHtml(timeStr) + '</span>',
           '</div>',
           '</div>',
-          '<div class="discord-msg-content">' + escapeHtml(introPreview) + '</div>',
           '<div class="discord-embed" style="border-left-color:' + color + ';">',
           '<div class="discord-embed-main">',
           '<div class="discord-embed-author">FMA STAFF  |  REGISTRO DE SANCIONES</div>',
