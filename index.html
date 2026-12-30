@@ -4212,9 +4212,26 @@
         return /[?&]thread_id=\d+/i.test(String(webhookUrl || ''));
       }
 
+      function flattenDiscordErrors(obj, prefix) {
+        if (!obj || typeof obj !== 'object') return [];
+        const out = [];
+        if (Array.isArray(obj._errors)) {
+          obj._errors.forEach(function (e) {
+            if (e && e.message) out.push((prefix ? prefix + ': ' : '') + e.message);
+          });
+        }
+        Object.keys(obj).forEach(function (k) {
+          if (k === '_errors') return;
+          const nextPrefix = prefix ? (prefix + '.' + k) : k;
+          flattenDiscordErrors(obj[k], nextPrefix).forEach(function (m) { out.push(m); });
+        });
+        return out;
+      }
+
       async function readDiscordError(res) {
         let code = 0;
         let rawMsg = '';
+        let detailMsg = '';
         let fullText = '';
         try {
           const text = await res.text();
@@ -4223,11 +4240,14 @@
             const json = JSON.parse(text);
             code = Number(json && json.code) || 0;
             rawMsg = String((json && json.message) || '');
+            if (json && json.errors) {
+              detailMsg = flattenDiscordErrors(json.errors, '').slice(0, 2).join(' | ');
+            }
           } catch (e) {
             rawMsg = text;
           }
         } catch (e) {}
-        return { status: res.status, code: code, message: rawMsg, text: fullText };
+        return { status: res.status, code: code, message: rawMsg, detail: detailMsg, text: fullText };
       }
 
       function stripEmbedImages(payload) {
@@ -4244,21 +4264,25 @@
       }
 
       function formatDiscordErrorMessage(info) {
-        const lower = String((info.message || '') + ' ' + (info.text || '')).toLowerCase();
+        const lower = String((info.message || '') + ' ' + (info.detail || '') + ' ' + (info.text || '')).toLowerCase();
         if (info.status === 413) {
           return 'Archivo demasiado pesado para Discord.';
         }
         if (info.status === 404 || info.code === 10015) {
           return 'Webhook eliminado o URL incorrecta.';
         }
-        if (info.code === 400001 || lower.indexOf('applied_tags') !== -1 || lower.indexOf('requires a tag') !== -1 || lower.indexOf('tag') !== -1 && lower.indexOf('forum') !== -1) {
-          return 'Este foro exige etiquetas obligatorias. Pide al admin desactivar Requerir etiquetas.';
+        if (info.code === 40067 || info.code === 400001 || lower.indexOf('applied_tags') !== -1 || lower.indexOf('requires a tag') !== -1 || (lower.indexOf('tag') !== -1 && lower.indexOf('forum') !== -1)) {
+          return 'El foro exige etiquetas obligatorias. Pide al admin desactivar Requerir etiquetas en el foro.';
+        }
+        if (info.code === 220001 || lower.indexOf('thread_name') !== -1) {
+          return 'Este canal es un Foro: cambia el selector a Foro y vuelve a probar.';
         }
         if (info.status === 429) {
           return 'Demasiados envíos seguidos. Espera unos segundos.';
         }
-        if (info.message) {
-          return 'HTTP ' + info.status + ': ' + info.message.slice(0, 120);
+        const combined = info.detail ? ((info.message ? info.message + ' — ' : '') + info.detail) : info.message;
+        if (combined) {
+          return 'HTTP ' + info.status + (info.code ? ' [' + info.code + ']' : '') + ': ' + combined.slice(0, 150);
         }
         return 'HTTP ' + info.status;
       }
@@ -4285,7 +4309,8 @@
         const hasThreadParam = hasThreadIdParam(webhookUrl);
         const suggestedName = cleanThreadName(options.threadName || payload.thread_name || (payload.embeds && payload.embeds[0] && payload.embeds[0].title) || 'FMA Staff - Reporte');
 
-        let useForum = !hasThreadParam && readWebhookMode(webhookUrl) === 'forum';
+        const storedMode = readWebhookMode(webhookUrl);
+        let useForum = !hasThreadParam && (options.forceMode === 'forum' || (options.forceMode !== 'text' && storedMode === 'forum'));
         let currentPayload = JSON.parse(JSON.stringify(payload || {}));
         delete currentPayload.thread_name;
         if (useForum) {
@@ -5244,11 +5269,17 @@
 
         const slotsHtml = slots.map(function (w, idx) {
           const isOn = isValidWebhookUrl(w.url);
+          const savedMode = w.url ? readWebhookMode(w.url) : '';
           return (
             '<div class="webhook-slot' + (isOn ? ' active' : '') + '" data-slot-index="' + idx + '">' +
             '<div class="webhook-slot-head">' +
             '<input type="text" class="webhook-slot-name" data-wh-name="' + idx + '" maxlength="32" value="' + escapeHtml(w.name) + '" placeholder="Webhook ' + (idx + 1) + '" aria-label="Nombre Webhook ' + (idx + 1) + '" />' +
-            '<span class="webhook-slot-state' + (isOn ? ' on' : '') + '">' + (isOn ? 'Conectado' : 'Desconectado') + '</span>' +
+            '<select class="select" data-wh-type="' + idx + '" aria-label="Tipo de canal Webhook ' + (idx + 1) + '" style="width:auto;min-width:96px;padding:6px 28px 6px 10px;font-size:12px;">' +
+            '<option value="auto"' + (!savedMode ? ' selected' : '') + '>Auto</option>' +
+            '<option value="forum"' + (savedMode === 'forum' ? ' selected' : '') + '>Foro</option>' +
+            '<option value="text"' + (savedMode === 'text' ? ' selected' : '') + '>Canal</option>' +
+            '</select>' +
+            '<span class="webhook-slot-state' + (isOn ? ' on' : '') + '">' + (isOn ? (savedMode === 'forum' ? 'Foro' : 'Conectado') : 'Desconectado') + '</span>' +
             '</div>' +
             '<div class="webhook-slot-row">' +
             '<div class="input-with-action webhook-slot-url">' +
@@ -5376,23 +5407,37 @@
           });
         });
 
+        container.querySelectorAll('[data-wh-type]').forEach(function (sel) {
+          sel.addEventListener('change', function () {
+            const idx = sel.getAttribute('data-wh-type');
+            const url = container.querySelector('[data-wh-url="' + idx + '"]').value.trim();
+            const val = sel.value === 'forum' ? 'forum' : (sel.value === 'text' ? 'text' : '');
+            if (isValidWebhookUrl(url)) saveWebhookMode(url, val);
+          });
+        });
+
         container.querySelectorAll('[data-wh-test]').forEach(function (btn) {
           btn.addEventListener('click', async function () {
             const idx = btn.getAttribute('data-wh-test');
             const url = container.querySelector('[data-wh-url="' + idx + '"]').value.trim();
             const label = container.querySelector('[data-wh-name="' + idx + '"]').value.trim() || ('Webhook ' + (Number(idx) + 1));
+            const typeSel = container.querySelector('[data-wh-type="' + idx + '"]');
+            const forceMode = typeSel && (typeSel.value === 'forum' || typeSel.value === 'text') ? typeSel.value : '';
             if (!isValidWebhookUrl(url)) {
               setNotice('discord-feedback', label + ': URL inválida.', 'warn');
               return;
             }
+            if (forceMode) saveWebhookMode(url, forceMode);
             btn.disabled = true;
             try {
               const testRes = await postWebhook(url, testPayload(label), [], {
+                forceMode: forceMode,
                 threadName: cleanThreadName('[TEST] FMA Staff - ' + label)
               });
               const modeTag = testRes && testRes.mode === 'forum'
                 ? ' (Foro)'
                 : (testRes && testRes.mode === 'thread' ? ' (Hilo)' : '');
+              if (typeSel && testRes && testRes.mode === 'forum') typeSel.value = 'forum';
               setNotice('discord-feedback', label + ': Conectado' + modeTag + '.', 'success');
             } catch (err) {
               setNotice('discord-feedback', label + ': Error (' + err.message + ').', 'error');
@@ -5403,7 +5448,11 @@
         });
 
         container.querySelector('#btn-test-all').addEventListener('click', async function () {
-          const current = collectSlots().filter(function (w) { return isValidWebhookUrl(w.url); });
+          const current = collectSlots().map(function (w, i) {
+            const typeSel = container.querySelector('[data-wh-type="' + i + '"]');
+            const forceMode = typeSel && (typeSel.value === 'forum' || typeSel.value === 'text') ? typeSel.value : '';
+            return { name: w.name, url: w.url, forceMode: forceMode };
+          }).filter(function (w) { return isValidWebhookUrl(w.url); });
           if (current.length === 0) {
             setNotice('discord-feedback', 'Sin webhooks válidos.', 'warn');
             return;
@@ -5412,7 +5461,9 @@
           btn.disabled = true;
           try {
             const res = await Promise.allSettled(current.map(function (w) {
+              if (w.forceMode) saveWebhookMode(w.url, w.forceMode);
               return postWebhook(w.url, testPayload(w.name), [], {
+                forceMode: w.forceMode,
                 threadName: cleanThreadName('[TEST] FMA Staff - ' + w.name)
               });
             }));
@@ -5432,6 +5483,11 @@
             if (list[i].url && !isValidWebhookUrl(list[i].url)) {
               setNotice('discord-feedback', (list[i].name || ('Webhook ' + (i + 1))) + ': URL inválida.', 'error');
               return;
+            }
+            const typeSel = container.querySelector('[data-wh-type="' + i + '"]');
+            if (list[i].url && typeSel) {
+              const modeVal = typeSel.value === 'forum' ? 'forum' : (typeSel.value === 'text' ? 'text' : '');
+              saveWebhookMode(list[i].url, modeVal);
             }
           }
           const res = await DataStore.saveWebhooksOwner(list);
