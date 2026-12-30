@@ -1054,17 +1054,33 @@
       padding-top: 2px;
     }
 
+    .discord-msg-content {
+      margin: 0 0 8px 50px;
+      color: #f2f3f5;
+      font-size: 14px;
+      line-height: 1.4;
+      overflow-wrap: anywhere;
+    }
+
     .discord-bot-avatar {
-      width: 38px;
-      height: 38px;
+      width: 40px;
+      height: 40px;
       border-radius: 50%;
       background: #140f24;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 4px;
+      padding: 0;
+      overflow: hidden;
       flex-shrink: 0;
-      border: 1px solid rgba(168, 85, 247, 0.35);
+      border: 1px solid rgba(168, 85, 247, 0.45);
+    }
+
+    .discord-bot-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
     }
 
     .discord-bot-name {
@@ -1130,23 +1146,55 @@
       line-height: 1.5;
       white-space: pre-wrap;
       overflow-wrap: anywhere;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .discord-section-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #f2f3f5;
+      margin-bottom: 3px;
+    }
+
+    .discord-quote {
+      border-left: 3px solid rgba(168, 85, 247, 0.65);
+      padding: 4px 10px;
+      background: rgba(168, 85, 247, 0.06);
+      border-radius: 0 6px 6px 0;
+      color: #e2e4e9;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
     }
 
     .discord-embed-thumb {
-      width: 58px;
-      height: 58px;
-      border-radius: 8px;
+      width: 68px;
+      height: 68px;
+      border-radius: 10px;
       background: #140f24;
-      border: 1px solid rgba(168, 85, 247, 0.25);
-      padding: 5px;
+      border: 1px solid rgba(168, 85, 247, 0.35);
+      padding: 0;
+      overflow: hidden;
       flex-shrink: 0;
       align-self: start;
     }
 
+    .discord-embed-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
     .discord-embed-fields {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px 18px;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px 16px;
+    }
+
+    .discord-field-full {
+      grid-column: 1 / -1;
     }
 
     .discord-field-name {
@@ -3995,34 +4043,103 @@
       /* =====================================================================
          DISCORD WEBHOOK Y VISTA PREVIA DEL EMBED (CERO EMOJIS)
          ===================================================================== */
+      const BOT_AVATAR_PUBLIC = 'https://fmastaff.vercel.app/fma-bot.jpg';
+      const BOT_AVATAR_LOCAL = '/fma-bot.jpg';
+
+      function getDiscordAvatarUrl() {
+        const host = window.location.hostname || '';
+        if (window.location.protocol === 'https:' && host && host.indexOf('vercel.app') !== -1) {
+          return window.location.origin + '/fma-bot.jpg';
+        }
+        return BOT_AVATAR_PUBLIC;
+      }
+
       function formatDiscordCode(val) {
         const clean = String(val || '').replace(/`/g, '').trim();
         return clean ? '`' + clean + '`' : '-';
       }
 
+      function formatDiscordQuote(val) {
+        const lines = String(val || '').trim().split(/\r?\n/).filter(function (l) { return l.length > 0; });
+        if (!lines.length) return '> Sin especificar.';
+        return lines.map(function (l) { return '> ' + l; }).join('\n');
+      }
+
+      const REPORT_INTRO_TEMPLATES = [
+        'Hey, @{staff} ha publicado un nuevo reporte.',
+        'Oigan, @{staff} acaba de subir una nueva sanción en {server}.',
+        'Atención equipo: @{staff} registró un caso para {player}.',
+        'Nuevo reporte por aquí, @{staff} envió una entrada de {type}.',
+        'Por si no lo vieron, @{staff} ya dejó listo un reporte en {server}.',
+        'Buenas, @{staff} acaba de registrar un nuevo caso.',
+        'Actualización rápida: @{staff} mandó un reporte sobre {player}.',
+        'Listo equipo, @{staff} compartió una sanción en {server}.',
+        'Échenle un ojo: @{staff} acaba de publicar un reporte.',
+        'Paso a avisar que @{staff} registró un nuevo {type} para {player}.',
+        'Ya quedó arriba el reporte que envió @{staff}.',
+        'Anotado por aquí: @{staff} reportó una incidencia en {server}.'
+      ];
+
+      function buildRandomIntroLine(report, forcedIndex) {
+        const staff = String(report.staffAlias || (state.session ? state.session.alias : 'STAFF')).trim().replace(/\s+/g, ' ');
+        const player = String(report.player || 'un jugador').trim();
+        const server = String(report.server || 'el servidor').trim();
+        const type = String(report.type || 'reporte').trim().toLowerCase();
+        const idx = (typeof forcedIndex === 'number' && forcedIndex >= 0)
+          ? (forcedIndex % REPORT_INTRO_TEMPLATES.length)
+          : Math.floor(Math.random() * REPORT_INTRO_TEMPLATES.length);
+        return REPORT_INTRO_TEMPLATES[idx]
+          .replace('{staff}', staff)
+          .replace('{player}', player)
+          .replace('{server}', server)
+          .replace('{type}', type);
+      }
+
       function buildDiscordEmbedPayload(report, countOverride) {
+        const avatarUrl = getDiscordAvatarUrl();
         const pbTotal = typeof countOverride === 'number' ? countOverride : countReportsByPb(report.pb);
         const filesCount = (report.evidence || []).length;
+        const typeLabel = String(report.type || 'Aviso');
+        const sevLabel = String(report.severity || 'Leve').toUpperCase();
+        const introLine = buildRandomIntroLine(report);
+        const descParts = [
+          '**Motivo**\n' + formatDiscordQuote(report.reason || 'Sin motivo especificado.')
+        ];
+        if (report.notes && String(report.notes).trim()) {
+          descParts.push('**Notas**\n' + formatDiscordQuote(report.notes));
+        }
+
         const fields = [
-          { name: 'Jugador', value: report.player || '-', inline: true },
-          { name: 'PB', value: formatDiscordCode(report.pb), inline: true },
-          { name: 'Servidor', value: report.server || '-', inline: true },
-          { name: 'Gravedad', value: report.severity || 'Leve', inline: true },
+          { name: 'Jugador', value: '**' + (report.player || '-') + '**', inline: true },
+          { name: 'Servidor', value: '**' + (report.server || '-') + '**', inline: true },
+          { name: 'Gravedad', value: '**' + sevLabel + '**', inline: true },
+          { name: 'PB (toca para copiar)', value: formatDiscordCode(report.pb), inline: false },
           { name: 'Registrado por', value: report.staffAlias || '-', inline: true },
-          { name: 'Reportes PB', value: String(pbTotal || 1), inline: true }
+          { name: 'Reportes de este PB', value: String(pbTotal || 1) + ((pbTotal || 1) === 1 ? ' reporte' : ' reportes'), inline: true }
         ];
         if (filesCount > 0) {
-          fields.push({ name: 'Pruebas adjuntas', value: filesCount + (filesCount === 1 ? ' archivo' : ' archivos'), inline: false });
+          fields.push({ name: 'Pruebas adjuntas', value: filesCount + (filesCount === 1 ? ' archivo adjunto' : ' archivos adjuntos'), inline: false });
         }
+
         return {
           username: 'FMA Staff',
+          avatar_url: avatarUrl,
+          content: introLine,
+          allowed_mentions: { parse: [] },
           embeds: [{
-            author: { name: 'FMA Staff' },
-            title: report.type + ' - ' + report.player,
-            description: report.reason || 'Sin motivo especificado.',
+            author: {
+              name: 'FMA STAFF  |  REGISTRO DE SANCIONES',
+              icon_url: avatarUrl
+            },
+            title: typeLabel + '  -  ' + (report.player || 'Sin nombre'),
+            description: descParts.join('\n\n'),
             color: severityColorInt(report.severity),
+            thumbnail: { url: avatarUrl },
             fields: fields,
-            footer: { text: 'FMA Staff | Registro interno' },
+            footer: {
+              text: 'FMA Staff  •  Historial oficial de moderación',
+              icon_url: avatarUrl
+            },
             timestamp: report.createdAt || new Date().toISOString()
           }]
         };
@@ -4030,16 +4147,28 @@
 
       function buildPlainTextMessage(report) {
         const evCount = (report.evidence || []).length;
-        return [
-          '[FMA Staff] ' + report.type,
+        const lines = [
+          buildRandomIntroLine(report),
+          '',
+          'FMA STAFF  |  ' + String(report.type || 'Aviso').toUpperCase(),
+          '--------------------------------',
           'Jugador: ' + (report.player || '-'),
-          'PB: ' + formatDiscordCode(report.pb),
           'Servidor: ' + (report.server || '-'),
-          'Gravedad: ' + (report.severity || 'Leve'),
-          'Motivo: ' + (report.reason || '-'),
-          'Pruebas adjuntas: ' + (evCount > 0 ? evCount + ' archivo(s)' : 'Ninguna'),
-          'Registrado por: ' + (report.staffAlias || '-')
-        ].join('\n');
+          'Gravedad: ' + String(report.severity || 'Leve').toUpperCase(),
+          'PB: ' + formatDiscordCode(report.pb),
+          '',
+          'Motivo:',
+          String(report.reason || '-').trim()
+        ];
+        if (report.notes && String(report.notes).trim()) {
+          lines.push('', 'Notas:', String(report.notes).trim());
+        }
+        lines.push(
+          '',
+          'Pruebas: ' + (evCount > 0 ? evCount + ' archivo(s)' : 'Ninguna'),
+          'Staff: ' + (report.staffAlias || '-')
+        );
+        return lines.join('\n');
       }
 
       async function postWebhook(webhookUrl, payload, files) {
@@ -4110,32 +4239,45 @@
           mediaBlock = '<div class="discord-embed-media' + (evList.length === 1 ? ' single' : '') + '">' + items + '</div>';
         }
 
+        const notesText = String(data.notes || '').trim();
+        const sevText = String(data.severity || 'Leve').toUpperCase();
+        const countLabel = priorCount ? (priorCount + (priorCount === 1 ? ' reporte' : ' reportes')) : '-';
+        let previewSeed = 0;
+        const seedSource = String(data.id || (data.staffAlias || 'preview'));
+        for (let i = 0; i < seedSource.length; i++) previewSeed += seedSource.charCodeAt(i);
+        const introPreview = buildRandomIntroLine(data, previewSeed);
+
         return [
           '<div class="discord-msg-head">',
-          '<div class="discord-bot-avatar">' + fmaLogoSvg() + '</div>',
+          '<div class="discord-bot-avatar"><img src="' + BOT_AVATAR_LOCAL + '" alt="FMA Staff" /></div>',
           '<div class="discord-msg-meta">',
           '<span class="discord-bot-name">FMA Staff</span>',
           '<span class="discord-app-tag">APP</span>',
           '<span class="discord-timestamp">' + escapeHtml(timeStr) + '</span>',
           '</div>',
           '</div>',
+          '<div class="discord-msg-content">' + escapeHtml(introPreview) + '</div>',
           '<div class="discord-embed" style="border-left-color:' + color + ';">',
           '<div class="discord-embed-main">',
-          '<div class="discord-embed-author">FMA Staff</div>',
+          '<div class="discord-embed-author">FMA STAFF  |  REGISTRO DE SANCIONES</div>',
           '<h4 class="discord-embed-title">' + escapeHtml(title) + '</h4>',
-          '<p class="discord-embed-desc">' + escapeHtml(desc) + '</p>',
+          '<div class="discord-embed-desc">',
+          '<div><div class="discord-section-label">Motivo</div><div class="discord-quote">' + escapeHtml(desc) + '</div></div>',
+          (notesText ? '<div><div class="discord-section-label">Notas</div><div class="discord-quote">' + escapeHtml(notesText) + '</div></div>' : ''),
+          '</div>',
           '<div class="discord-embed-fields">',
-          '<div><div class="discord-field-name">Jugador</div><div class="discord-field-val">' + escapeHtml(data.player || '-') + '</div></div>',
-          '<div><div class="discord-field-name">PB</div><div class="discord-field-val">' + (pbVal ? '<button type="button" class="discord-inline-code" data-copy-pb="' + escapeHtml(pbVal) + '" title="Copiar PB">' + escapeHtml(pbVal) + '</button>' : '<span class="discord-inline-code">-</span>') + '</div></div>',
-          '<div><div class="discord-field-name">Servidor</div><div class="discord-field-val">' + escapeHtml(data.server || '-') + '</div></div>',
-          '<div><div class="discord-field-name">Gravedad</div><div class="discord-field-val" style="color:' + color + ';font-weight:600;">' + escapeHtml(data.severity || 'Leve') + '</div></div>',
+          '<div><div class="discord-field-name">Jugador</div><div class="discord-field-val"><strong>' + escapeHtml(data.player || '-') + '</strong></div></div>',
+          '<div><div class="discord-field-name">Servidor</div><div class="discord-field-val"><strong>' + escapeHtml(data.server || '-') + '</strong></div></div>',
+          '<div><div class="discord-field-name">Gravedad</div><div class="discord-field-val" style="color:' + color + ';font-weight:700;">' + escapeHtml(sevText) + '</div></div>',
+          '<div class="discord-field-full"><div class="discord-field-name">PB (toca para copiar)</div><div class="discord-field-val">' + (pbVal ? '<button type="button" class="discord-inline-code" data-copy-pb="' + escapeHtml(pbVal) + '" title="Copiar PB">' + escapeHtml(pbVal) + '</button>' : '<span class="discord-inline-code">-</span>') + '</div></div>',
           '<div><div class="discord-field-name">Registrado por</div><div class="discord-field-val">' + escapeHtml(data.staffAlias || (state.session ? state.session.alias : '-')) + '</div></div>',
-          '<div><div class="discord-field-name">Reportes PB</div><div class="discord-field-val mono">' + (priorCount || '-') + '</div></div>',
+          '<div><div class="discord-field-name">Reportes de este PB</div><div class="discord-field-val mono">' + escapeHtml(countLabel) + '</div></div>',
+          (evList.length > 0 ? '<div class="discord-field-full"><div class="discord-field-name">Pruebas adjuntas</div><div class="discord-field-val">' + evList.length + (evList.length === 1 ? ' archivo adjunto' : ' archivos adjuntos') + '</div></div>' : ''),
           '</div>',
           '</div>',
-          '<div class="discord-embed-thumb">' + fmaLogoSvg() + '</div>',
+          '<div class="discord-embed-thumb"><img src="' + BOT_AVATAR_LOCAL + '" alt="FMA Staff" /></div>',
           mediaBlock,
-          '<div class="discord-embed-footer">FMA Staff | Registro interno · ' + escapeHtml(timeStr) + '</div>',
+          '<div class="discord-embed-footer">FMA Staff  •  Historial oficial de moderación  •  ' + escapeHtml(timeStr) + '</div>',
           '</div>'
         ].join('');
       }
@@ -5019,14 +5161,23 @@
         }
 
         function testPayload(label) {
+          const avatarUrl = getDiscordAvatarUrl();
           return {
             username: 'FMA Staff',
+            avatar_url: avatarUrl,
             embeds: [{
-              author: { name: 'FMA Staff' },
+              author: {
+                name: 'FMA STAFF  |  ESTADO DEL SISTEMA',
+                icon_url: avatarUrl
+              },
               title: 'Prueba de conexión',
-              description: label || 'FMA Staff',
+              description: '**Canal**\n> ' + (label || 'FMA Staff') + '\n\nWebhook conectado y listo para recibir sanciones.',
               color: 0x7c3aed,
-              footer: { text: 'FMA Staff' },
+              thumbnail: { url: avatarUrl },
+              footer: {
+                text: 'FMA Staff  •  Historial oficial de moderación',
+                icon_url: avatarUrl
+              },
               timestamp: new Date().toISOString()
             }]
           };
@@ -5361,7 +5512,7 @@
         });
 
         // Sanction form
-        ['inp-player', 'inp-reason'].forEach(function (id) {
+        ['inp-player', 'inp-reason', 'inp-notes'].forEach(function (id) {
           document.getElementById(id).addEventListener('input', function () {
             if (id === 'inp-reason') syncReasonChips();
             renderLiveEmbed();
