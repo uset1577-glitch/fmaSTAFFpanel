@@ -168,7 +168,7 @@ service cloud.firestore {
     // reports: shared history among authenticated staff & owner
     match /reports/{reportId} {
       allow get: if isValidId(reportId) && isStaffOrOwner();
-      allow list: if isStaffOrOwner() && resource.data.pb is string;
+      allow list: if isStaffOrOwner();
       allow create: if isSignedIn()
         && isValidId(reportId)
         && isValidReport(incoming(), reportId)
@@ -195,7 +195,7 @@ service cloud.firestore {
     // drafts: shared pending reports among authenticated staff & owner
     match /drafts/{draftId} {
       allow get: if isValidId(draftId) && isStaffOrOwner();
-      allow list: if isStaffOrOwner() && resource.data.createdByUid is string;
+      allow list: if isStaffOrOwner();
       allow create: if isSignedIn()
         && isValidId(draftId)
         && isValidDraft(incoming(), draftId)
@@ -219,7 +219,7 @@ service cloud.firestore {
     // players: grouped summary by normalized PB (staff can only step totalReports by +1/-1)
     match /players/{pbDocId} {
       allow get: if isValidId(pbDocId) && isStaffOrOwner();
-      allow list: if isStaffOrOwner() && resource.data.totalReports is int;
+      allow list: if isStaffOrOwner();
       allow create: if isSignedIn()
         && isValidId(pbDocId)
         && isValidPlayerRecord(incoming(), pbDocId)
