@@ -1,0 +1,4413 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#09080f" />
+  <title>FMA Staff</title>
+  <meta name="description" content="Panel interno de moderación FMA Staff en un solo archivo HTML autocontenido con historial compartido por PB y envío de embeds a Discord." />
+  <meta property="og:title" content="FMA Staff" />
+  <meta property="og:description" content="Panel interno de moderación FMA Staff con historial compartido por PB y envío de embeds a Discord." />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-base: #09080f;
+      --bg-surface: #140f24;
+      --bg-surface-elev: #1b1430;
+      --bg-input: #0e0b1a;
+      --bg-embed: #2b2d31;
+      --border-subtle: rgba(168, 85, 247, 0.18);
+      --border-strong: rgba(168, 85, 247, 0.42);
+      --border-neutral: rgba(255, 255, 255, 0.08);
+      --accent: #7c3aed;
+      --accent-hover: #6d28d9;
+      --accent-bright: #a855f7;
+      --accent-soft: rgba(124, 58, 237, 0.15);
+      --text-primary: #f5f3ff;
+      --text-secondary: #c4bdd9;
+      --text-muted: #8f86ab;
+      --sev-leve: #38bdf8;
+      --sev-leve-bg: rgba(56, 189, 248, 0.12);
+      --sev-media: #f59e0b;
+      --sev-media-bg: rgba(245, 158, 11, 0.12);
+      --sev-grave: #ef4444;
+      --sev-grave-bg: rgba(239, 68, 68, 0.14);
+      --ok: #22c55e;
+      --ok-bg: rgba(34, 197, 94, 0.12);
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --font-display: 'Outfit', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      font-family: var(--font-body);
+      font-size: 15px;
+      line-height: 1.55;
+      letter-spacing: 0.01em;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    .app-root {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background-color: var(--bg-base);
+    }
+
+    a {
+      color: var(--accent-bright);
+      text-decoration: none;
+    }
+    a:hover {
+      text-decoration: underline;
+    }
+
+    button, input, select, textarea {
+      font: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    textarea:focus-visible,
+    a:focus-visible,
+    label.gallery-trigger:focus-within {
+      outline: 2px solid var(--accent-bright);
+      outline-offset: 2px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+    }
+
+    /* ================= LOGIN SCREEN ================= */
+    .auth-screen {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 16px;
+      min-height: 100vh;
+      background-color: var(--bg-base);
+    }
+
+    .auth-shell {
+      width: 100%;
+      max-width: 420px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 32px 28px 24px;
+    }
+
+    .auth-brand {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .auth-logo-wrap {
+      width: 96px;
+      height: 96px;
+      margin-bottom: 12px;
+    }
+
+    .auth-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      text-wrap: balance;
+    }
+
+    .auth-subtitle {
+      margin: 4px 0 0;
+      font-size: 13.5px;
+      color: var(--text-secondary);
+    }
+
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      padding: 4px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-neutral);
+      border-radius: var(--radius-sm);
+      margin-bottom: 20px;
+    }
+
+    .auth-tab {
+      min-height: 40px;
+      border-radius: 6px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      transition: background-color 150ms var(--ease), color 150ms var(--ease);
+      white-space: nowrap;
+    }
+
+    .auth-tab:hover {
+      color: var(--text-primary);
+    }
+
+    .auth-tab.active {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 16px;
+      min-width: 0;
+    }
+
+    .field-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 16px;
+    }
+
+    .field-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px 10px;
+      line-height: 1.35;
+    }
+
+    .field-hint {
+      font-size: 12px;
+      font-weight: 400;
+      color: var(--text-muted);
+    }
+
+    .input,
+    .select,
+    .textarea {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 13px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-neutral);
+      border-radius: var(--radius-sm);
+      color: var(--text-primary);
+      font-size: 14.5px;
+      transition: border-color 150ms var(--ease), background-color 150ms var(--ease);
+    }
+
+    .input::placeholder,
+    .textarea::placeholder {
+      color: var(--text-muted);
+    }
+
+    .input:hover,
+    .select:hover,
+    .textarea:hover {
+      border-color: rgba(168, 85, 247, 0.28);
+    }
+
+    .input:focus,
+    .select:focus,
+    .textarea:focus {
+      outline: none;
+      border-color: var(--accent-bright);
+      background: #120d22;
+    }
+
+    .input.invalid,
+    .input.invalid:hover,
+    .input.invalid:focus {
+      border-color: var(--sev-grave);
+      background: rgba(239, 68, 68, 0.06);
+    }
+
+    .select {
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23c4bdd9' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+      padding-right: 36px;
+    }
+
+    .textarea {
+      min-height: 94px;
+      resize: vertical;
+      line-height: 1.5;
+    }
+
+    .input-with-action {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .input-with-action .input {
+      padding-right: 44px;
+    }
+
+    .input-action-btn {
+      position: absolute;
+      right: 4px;
+      width: 36px;
+      height: 36px;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      transition: color 150ms var(--ease), background-color 150ms var(--ease);
+    }
+
+    .input-action-btn:hover {
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 10px 18px;
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background-color 150ms var(--ease), border-color 150ms var(--ease), color 150ms var(--ease), transform 120ms var(--ease);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.985);
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background: var(--bg-surface-elev);
+      color: var(--text-primary);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      border-color: var(--border-strong);
+      background: #231a40;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-secondary);
+      border: 1px solid var(--border-neutral);
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      color: var(--text-primary);
+      border-color: var(--border-subtle);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.14);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.34);
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: rgba(239, 68, 68, 0.24);
+      color: #fee2e2;
+    }
+
+    .btn-sm {
+      min-height: 36px;
+      padding: 6px 12px;
+      font-size: 13px;
+    }
+
+    .btn-full {
+      width: 100%;
+    }
+
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: var(--radius-sm);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-secondary);
+      border: 1px solid transparent;
+      transition: color 150ms var(--ease), background-color 150ms var(--ease), border-color 150ms var(--ease);
+      flex-shrink: 0;
+    }
+
+    .icon-btn:hover {
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.05);
+      border-color: var(--border-neutral);
+    }
+
+    .form-notice {
+      padding: 10px 13px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      line-height: 1.45;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(124, 58, 237, 0.10);
+      color: var(--text-secondary);
+    }
+
+    .form-notice svg {
+      flex-shrink: 0;
+      margin-top: 2px;
+      color: var(--accent-bright);
+    }
+
+    .form-notice.error {
+      background: rgba(239, 68, 68, 0.12);
+      border-color: rgba(239, 68, 68, 0.34);
+      color: #fecaca;
+    }
+
+    .form-notice.error svg {
+      color: #f87171;
+    }
+
+    .form-notice.success {
+      background: var(--ok-bg);
+      border-color: rgba(34, 197, 94, 0.34);
+      color: #bbf7d0;
+    }
+
+    .form-notice.success svg {
+      color: #4ade80;
+    }
+
+    .form-notice.warn {
+      background: var(--sev-media-bg);
+      border-color: rgba(245, 158, 11, 0.34);
+      color: #fde68a;
+    }
+
+    .form-notice.warn svg {
+      color: #fbbf24;
+    }
+
+    .auth-footer-links {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-neutral);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .auth-export-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .auth-chrome-link {
+      color: var(--text-muted);
+      font-size: 12.5px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: color 150ms var(--ease);
+    }
+
+    .auth-chrome-link:hover {
+      color: var(--accent-bright);
+      text-decoration: underline;
+    }
+
+    /* ================= MAIN APP SHELL ================= */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      height: 58px;
+      background-color: var(--bg-base);
+      border-bottom: 1px solid var(--border-neutral);
+    }
+
+    .topbar-inner {
+      max-width: 1320px;
+      height: 100%;
+      margin: 0 auto;
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .brand-logo {
+      width: 34px;
+      height: 34px;
+      flex-shrink: 0;
+    }
+
+    .primary-nav {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .primary-nav::-webkit-scrollbar {
+      display: none;
+    }
+
+    .nav-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 38px;
+      padding: 0 14px;
+      border-radius: var(--radius-sm);
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: color 150ms var(--ease), background-color 150ms var(--ease);
+    }
+
+    .nav-btn:hover {
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .nav-btn.active {
+      color: var(--text-primary);
+      background: rgba(124, 58, 237, 0.20);
+    }
+
+    .nav-btn.owner-nav {
+      color: #d8b4fe;
+    }
+
+    .nav-btn.owner-nav.active {
+      background: rgba(168, 85, 247, 0.24);
+      color: #f3e8ff;
+    }
+
+    .nav-count {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
+      color: var(--accent-bright);
+      margin-left: 2px;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .user-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .user-alias {
+      font-weight: 600;
+      color: var(--text-primary);
+      max-width: 110px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .user-role {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .mobile-nav {
+      display: none;
+      border-bottom: 1px solid var(--border-neutral);
+      background-color: #0e0b1a;
+      padding: 10px 12px;
+      gap: 8px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .mobile-nav::-webkit-scrollbar {
+      display: none;
+    }
+
+    .workspace {
+      flex: 1;
+      width: 100%;
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 28px 20px 56px;
+    }
+
+    .view-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 22px;
+      flex-wrap: wrap;
+    }
+
+    .view-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(22px, 2.4vw, 28px);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      text-wrap: balance;
+    }
+
+    .view-desc {
+      margin: 4px 0 0;
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+
+    .summary-strip {
+      display: flex;
+      align-items: center;
+      gap: 10px 20px;
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--text-secondary);
+      flex-wrap: wrap;
+    }
+
+    .summary-item strong {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-right: 6px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* ================= PANELS & LAYOUT ================= */
+    .panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-neutral);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+    }
+
+    .split-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(320px, 0.9fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    .preview-sticky {
+      position: sticky;
+      top: 80px;
+    }
+
+    .section-heading {
+      margin: 0 0 14px;
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .section-sub {
+      font-family: var(--font-body);
+      font-size: 12.5px;
+      font-weight: 400;
+      color: var(--text-muted);
+    }
+
+    /* Quick reason chips (interactive buttons) */
+    .chip-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 4px;
+    }
+
+    .chip-btn {
+      min-height: 32px;
+      padding: 5px 11px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      background: var(--bg-input);
+      border: 1px solid var(--border-neutral);
+      transition: background-color 140ms var(--ease), border-color 140ms var(--ease), color 140ms var(--ease);
+      white-space: nowrap;
+    }
+
+    .chip-btn:hover {
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+
+    .chip-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent-bright);
+      color: #f3e8ff;
+    }
+
+    /* Severity selector */
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .seg-btn {
+      min-height: 42px;
+      border-radius: var(--radius-sm);
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      background: var(--bg-input);
+      border: 1px solid var(--border-neutral);
+      transition: background-color 150ms var(--ease), border-color 150ms var(--ease), color 150ms var(--ease);
+    }
+
+    .seg-btn:hover {
+      color: var(--text-primary);
+      border-color: var(--border-subtle);
+    }
+
+    .seg-btn.active[data-severity="Leve"] {
+      background: var(--sev-leve-bg);
+      border-color: var(--sev-leve);
+      color: #bae6fd;
+    }
+
+    .seg-btn.active[data-severity="Media"] {
+      background: var(--sev-media-bg);
+      border-color: var(--sev-media);
+      color: #fde68a;
+    }
+
+    .seg-btn.active[data-severity="Grave"] {
+      background: var(--sev-grave-bg);
+      border-color: var(--sev-grave);
+      color: #fecaca;
+    }
+
+    /* PB status, validation & duplicate alert */
+    .pb-status {
+      margin-top: 4px;
+      font-size: 12.5px;
+      line-height: 1.4;
+      color: var(--text-muted);
+    }
+
+    .pb-invalid {
+      margin-top: 4px;
+      padding: 9px 11px;
+      border-radius: var(--radius-sm);
+      background: var(--sev-grave-bg);
+      border: 1px solid rgba(239, 68, 68, 0.36);
+      color: #fecaca;
+      font-size: 12.5px;
+      line-height: 1.45;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      overflow-wrap: anywhere;
+    }
+
+    .pb-invalid svg {
+      flex-shrink: 0;
+      margin-top: 2px;
+      color: #f87171;
+    }
+
+    .pb-alert {
+      margin-top: 6px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--sev-media-bg);
+      border: 1px solid rgba(245, 158, 11, 0.34);
+      color: #fde68a;
+      font-size: 13px;
+      line-height: 1.45;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 12px;
+      flex-wrap: wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .pb-alert.critical {
+      background: var(--sev-grave-bg);
+      border-color: rgba(239, 68, 68, 0.36);
+      color: #fecaca;
+    }
+
+    .pb-alert-text {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      line-height: 1.45;
+      min-width: 0;
+      flex: 1 1 200px;
+    }
+
+    .pb-alert-text svg {
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .pb-alert-link {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      text-decoration: underline;
+      white-space: nowrap;
+    }
+
+    /* ================= GALLERY PICKER (UP TO 4 FILES) ================= */
+    .gallery-trigger {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      min-height: 52px;
+      padding: 12px 16px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-input);
+      border: 1px dashed var(--border-strong);
+      color: var(--text-primary);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 150ms var(--ease), border-color 150ms var(--ease);
+    }
+
+    .gallery-trigger:hover {
+      background: #171129;
+      border-color: var(--accent-bright);
+    }
+
+    .gallery-trigger.disabled {
+      opacity: 0.5;
+      pointer-events: none;
+    }
+
+    .media-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .media-thumb {
+      position: relative;
+      aspect-ratio: 1 / 1;
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      background: var(--bg-input);
+      border: 1px solid var(--border-neutral);
+    }
+
+    .media-thumb img,
+    .media-thumb video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .media-thumb-kind {
+      position: absolute;
+      left: 6px;
+      bottom: 6px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: rgba(9, 8, 15, 0.86);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+    }
+
+    .media-remove {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      background: rgba(9, 8, 15, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .media-remove:hover {
+      background: rgba(239, 68, 68, 0.85);
+    }
+
+    .media-placeholder {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 6px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 11px;
+    }
+
+    .form-actions {
+      margin-top: 22px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border-neutral);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .editing-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 14px;
+      margin-bottom: 18px;
+      border-radius: var(--radius-sm);
+      background: var(--accent-soft);
+      border: 1px solid var(--border-strong);
+      font-size: 13px;
+      color: #f3e8ff;
+    }
+
+    /* ================= DISCORD EMBED PREVIEW ================= */
+    .discord-stage {
+      background: #313338;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: var(--radius-md);
+      padding: 16px;
+    }
+
+    .discord-msg-head {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .discord-msg-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 8px;
+      min-width: 0;
+      padding-top: 2px;
+    }
+
+    .discord-bot-avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: #140f24;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px;
+      flex-shrink: 0;
+      border: 1px solid rgba(168, 85, 247, 0.35);
+    }
+
+    .discord-bot-name {
+      font-size: 14.5px;
+      font-weight: 600;
+      color: #f2f3f5;
+      line-height: 1.3;
+    }
+
+    .discord-app-tag {
+      font-size: 11px;
+      font-weight: 600;
+      color: #e0e7ff;
+      background: #5865f2;
+      padding: 2px 6px;
+      border-radius: 3px;
+      line-height: 1.2;
+    }
+
+    .discord-timestamp {
+      font-size: 12px;
+      color: #949ba4;
+      font-weight: 400;
+      line-height: 1.3;
+    }
+
+    .discord-embed {
+      background: var(--bg-embed);
+      border-radius: 4px;
+      border-left: 4px solid var(--accent-bright);
+      padding: 16px 18px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 14px 18px;
+      font-size: 13.5px;
+      color: #dbdee1;
+    }
+
+    .discord-embed-main {
+      min-width: 0;
+    }
+
+    .discord-embed-author {
+      font-size: 12px;
+      font-weight: 600;
+      color: #f2f3f5;
+      margin-bottom: 6px;
+      line-height: 1.3;
+    }
+
+    .discord-embed-title {
+      font-size: 15.5px;
+      font-weight: 700;
+      color: #ffffff;
+      margin: 0 0 8px;
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+    }
+
+    .discord-embed-desc {
+      margin: 0 0 14px;
+      color: #dbdee1;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .discord-embed-thumb {
+      width: 58px;
+      height: 58px;
+      border-radius: 8px;
+      background: #140f24;
+      border: 1px solid rgba(168, 85, 247, 0.25);
+      padding: 5px;
+      flex-shrink: 0;
+      align-self: start;
+    }
+
+    .discord-embed-fields {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px 18px;
+    }
+
+    .discord-field-name {
+      font-size: 12px;
+      font-weight: 700;
+      color: #f2f3f5;
+      margin-bottom: 4px;
+      line-height: 1.3;
+    }
+
+    .discord-field-val {
+      font-size: 13px;
+      color: #dbdee1;
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+    }
+
+    .discord-embed-media {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .discord-embed-media.single {
+      grid-template-columns: 1fr;
+    }
+
+    .discord-embed-media-item {
+      border-radius: 4px;
+      overflow: hidden;
+      background: #1e1f22;
+      max-height: 170px;
+      position: relative;
+    }
+
+    .discord-embed-media-item img,
+    .discord-embed-media-item video {
+      display: block;
+      width: 100%;
+      height: 100%;
+      max-height: 170px;
+      object-fit: cover;
+    }
+
+    .discord-embed-footer {
+      grid-column: 1 / -1;
+      margin-top: 4px;
+      font-size: 12px;
+      color: #949ba4;
+    }
+
+    .preview-note {
+      margin-top: 12px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    /* ================= FILTER TOOLBAR & TABLES ================= */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 18px;
+      align-items: center;
+    }
+
+    .search-box {
+      position: relative;
+      flex: 1 1 260px;
+      min-width: 220px;
+    }
+
+    .search-box svg {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .search-box .input {
+      padding-left: 38px;
+    }
+
+    .filter-select {
+      flex: 0 1 170px;
+      min-width: 145px;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border-top: 1px solid var(--border-neutral);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 13.5px;
+    }
+
+    th {
+      padding: 13px 16px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border-neutral);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border-neutral);
+      color: var(--text-secondary);
+      vertical-align: middle;
+      line-height: 1.45;
+      overflow-wrap: break-word;
+    }
+
+    .td-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    tbody tr {
+      transition: background-color 140ms var(--ease);
+    }
+
+    tbody tr:hover {
+      background: rgba(124, 58, 237, 0.07);
+    }
+
+    tbody tr.clickable {
+      cursor: pointer;
+    }
+
+    .td-strong {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .td-num {
+      text-align: right;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .sev-text {
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .sev-text.Leve { color: var(--sev-leve); }
+    .sev-text.Media { color: var(--sev-media); }
+    .sev-text.Grave { color: var(--sev-grave); }
+
+    .pb-code {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      color: #ddd6fe;
+      font-size: 13px;
+    }
+
+    .discord-inline-code {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: #1e1f22;
+      color: #f2f3f5;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 12.5px;
+      line-height: 1.3;
+      cursor: pointer;
+      transition: background-color 140ms var(--ease);
+    }
+
+    .discord-inline-code:hover {
+      background: #111214;
+    }
+
+    .pb-copy-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 8px;
+      border-radius: 4px;
+      background: rgba(168, 85, 247, 0.14);
+      color: #e9d5ff;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 12.5px;
+      font-weight: 500;
+      line-height: 1.4;
+      max-width: 100%;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+      transition: background-color 140ms var(--ease), color 140ms var(--ease);
+    }
+
+    .pb-copy-btn:hover {
+      background: rgba(168, 85, 247, 0.28);
+      color: #ffffff;
+    }
+
+    .pb-copy-btn svg {
+      flex-shrink: 0;
+    }
+
+    .row-meta {
+      font-size: 12px;
+      line-height: 1.4;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .td-stack .row-meta {
+      margin-top: 0;
+    }
+
+    .empty-state {
+      padding: 46px 20px;
+      text-align: center;
+      color: var(--text-muted);
+    }
+
+    .empty-state svg {
+      width: 36px;
+      height: 36px;
+      margin: 0 auto 12px;
+      color: var(--text-muted);
+      opacity: 0.7;
+    }
+
+    .empty-state h3 {
+      margin: 0 0 6px;
+      font-family: var(--font-display);
+      font-size: 17px;
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .empty-state p {
+      margin: 0 0 16px;
+      font-size: 13.5px;
+      max-width: 380px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    /* ================= DRAFTS LIST ================= */
+    .draft-list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .draft-item {
+      padding: 18px 0;
+      border-bottom: 1px solid var(--border-neutral);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .draft-item:first-child { padding-top: 4px; }
+    .draft-item:last-child { border-bottom: none; padding-bottom: 4px; }
+
+    .draft-body {
+      flex: 1 1 320px;
+      min-width: 0;
+    }
+
+    .draft-title {
+      font-size: 15.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin: 0 0 8px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 10px;
+      line-height: 1.4;
+      overflow-wrap: anywhere;
+    }
+
+    .draft-meta {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      column-gap: 8px;
+      row-gap: 5px;
+      line-height: 1.5;
+      align-items: center;
+    }
+
+    .draft-reason {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+    }
+
+    .draft-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    /* ================= OWNER-ONLY DISCORD PANEL (5 WEBHOOKS) ================= */
+    .discord-owner-wrap {
+      max-width: 780px;
+    }
+
+    .conn-status {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 13px 15px;
+      border-radius: var(--radius-md);
+      background: var(--bg-input);
+      border: 1px solid var(--border-neutral);
+      margin-bottom: 18px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      flex-wrap: wrap;
+    }
+
+    .conn-status-main {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .conn-status.connected {
+      border-color: rgba(34, 197, 94, 0.36);
+      background: rgba(34, 197, 94, 0.08);
+      color: #bbf7d0;
+    }
+
+    .conn-status.connected svg {
+      color: #4ade80;
+    }
+
+    .conn-status.disconnected svg {
+      color: var(--text-muted);
+    }
+
+    .webhook-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .webhook-slot {
+      padding: 14px;
+      border-radius: var(--radius-md);
+      background: var(--bg-input);
+      border: 1px solid var(--border-neutral);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .webhook-slot.active {
+      border-color: rgba(34, 197, 94, 0.30);
+    }
+
+    .webhook-slot-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .webhook-slot-name {
+      flex: 1 1 160px;
+      min-width: 120px;
+      max-width: 240px;
+      min-height: 36px;
+      padding: 6px 10px;
+      font-size: 13.5px;
+      font-weight: 600;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-neutral);
+      border-radius: 6px;
+      color: var(--text-primary);
+    }
+
+    .webhook-slot-state {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .webhook-slot-state.on {
+      color: #4ade80;
+    }
+
+    .webhook-slot-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .webhook-slot-url {
+      flex: 1 1 260px;
+      min-width: 0;
+    }
+
+    .webhook-slot-btns {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    /* ================= MODAL ================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(4, 3, 8, 0.82);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-dialog {
+      width: 100%;
+      max-width: 760px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 20px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border-neutral);
+    }
+
+    .modal-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.35;
+      color: var(--text-primary);
+      overflow-wrap: anywhere;
+    }
+
+    .modal-subtitle {
+      margin: 6px 0 0;
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--text-muted);
+      overflow-wrap: anywhere;
+    }
+
+    .modal-kv {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 16px 20px;
+      margin-bottom: 20px;
+    }
+
+    .kv-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .kv-value {
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.45;
+      color: var(--text-primary);
+      overflow-wrap: anywhere;
+    }
+
+    .dossier-list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .dossier-item {
+      padding: 16px 0;
+      border-bottom: 1px solid var(--border-neutral);
+    }
+
+    .dossier-item:last-child { border-bottom: none; }
+
+    .dossier-item-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 14px;
+      flex-wrap: wrap;
+      line-height: 1.45;
+      margin-bottom: 8px;
+    }
+
+    .dossier-item-reason {
+      margin: 0 0 8px;
+      font-size: 13.5px;
+      line-height: 1.5;
+      color: var(--text-primary);
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .dossier-item-notes {
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--text-muted);
+      background: var(--bg-input);
+      border: 1px solid var(--border-neutral);
+      border-radius: 6px;
+      padding: 10px 12px;
+      overflow-wrap: anywhere;
+    }
+
+    .confirm-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    /* ================= TOASTS ================= */
+    .toast-region {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 80;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: min(380px, calc(100vw - 32px));
+      pointer-events: none;
+    }
+
+    .toast {
+      pointer-events: auto;
+      padding: 12px 15px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface-elev);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+      font-size: 13.5px;
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      animation: toastIn 180ms var(--ease);
+    }
+
+    .toast.success { border-color: rgba(34, 197, 94, 0.45); }
+    .toast.success svg { color: #4ade80; }
+    .toast.error { border-color: rgba(239, 68, 68, 0.45); }
+    .toast.error svg { color: #f87171; }
+    .toast svg { flex-shrink: 0; color: var(--accent-bright); }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ================= RESPONSIVE ================= */
+    @media (max-width: 1020px) {
+      .split-layout { grid-template-columns: 1fr; }
+      .preview-sticky { position: static; }
+    }
+
+    @media (max-width: 860px) {
+      .primary-nav { display: none; }
+      .mobile-nav { display: flex; }
+      .user-role { display: none; }
+      .workspace { padding: 20px 14px 48px; }
+      .panel { padding: 18px; }
+      .topbar-inner { padding: 0 14px; gap: 10px; }
+    }
+
+    @media (max-width: 640px) {
+      /* Evita auto-zoom en iOS Safari y WebView de Discord */
+      .input,
+      .select,
+      .textarea,
+      .webhook-slot-name {
+        font-size: 16px;
+      }
+      .topbar {
+        padding-top: env(safe-area-inset-top, 0px);
+        height: calc(56px + env(safe-area-inset-top, 0px));
+      }
+      .workspace {
+        padding: 16px 12px calc(44px + env(safe-area-inset-bottom, 0px));
+      }
+      .panel {
+        padding: 16px 14px;
+      }
+      .modal-backdrop {
+        padding: 10px;
+      }
+      .modal-dialog {
+        padding: 18px 14px;
+        max-height: 92dvh;
+      }
+      .field-row { grid-template-columns: 1fr; }
+      .media-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .discord-embed { grid-template-columns: 1fr; }
+      .discord-embed-thumb { display: none; }
+      .discord-embed-fields { grid-template-columns: 1fr; }
+      .auth-shell { padding: 24px 18px 20px; }
+      .auth-screen { padding: 20px 12px; min-height: 100dvh; }
+      .form-actions .btn { flex: 1 1 auto; }
+      .webhook-slot-name { max-width: none; width: 100%; }
+      .webhook-slot-btns { width: 100%; }
+      .webhook-slot-btns .btn { flex: 1 1 0; }
+      .toast-region {
+        left: 12px;
+        right: 12px;
+        bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+      }
+      .draft-actions { width: 100%; }
+      .draft-actions .btn { flex: 1 1 auto; }
+      table.resp-table thead { display: none; }
+      table.resp-table,
+      table.resp-table tbody,
+      table.resp-table tr,
+      table.resp-table td { display: block; width: 100%; }
+      table.resp-table tr {
+        padding: 16px 0;
+        border-bottom: 1px solid var(--border-neutral);
+      }
+      table.resp-table td {
+        border: none;
+        padding: 6px 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 16px;
+        line-height: 1.4;
+        text-align: right;
+      }
+      table.resp-table td::before {
+        content: attr(data-label);
+        font-size: 12px;
+        color: var(--text-muted);
+        text-align: left;
+        flex-shrink: 0;
+      }
+      .td-stack {
+        align-items: flex-end;
+        text-align: right;
+      }
+      .td-num { text-align: right; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-root">
+    <!-- ==================== AUTH SCREEN ==================== -->
+    <section id="auth-screen" class="auth-screen" aria-label="Acceso FMA Staff">
+      <div class="auth-shell">
+        <div class="auth-brand">
+          <div class="auth-logo-wrap" id="auth-logo-slot"></div>
+          <h1 class="auth-title">FMA Staff</h1>
+        </div>
+
+        <div class="auth-tabs" role="tablist" aria-label="Modo de acceso">
+          <button type="button" class="auth-tab active" role="tab" aria-selected="true" id="tab-login-mode">Iniciar sesión</button>
+          <button type="button" class="auth-tab" role="tab" aria-selected="false" id="tab-register-mode">Crear cuenta</button>
+        </div>
+
+        <div id="auth-feedback" class="form-notice hidden" role="alert"></div>
+
+        <form id="auth-form" novalidate>
+          <div class="field">
+            <label class="field-label" for="auth-alias">
+              <span>Alias</span>
+            </label>
+            <input
+              id="auth-alias"
+              name="username"
+              type="text"
+              class="input"
+              autocomplete="username"
+              autocapitalize="characters"
+              spellcheck="false"
+              placeholder="Tu alias único"
+              required
+              minlength="2"
+              maxlength="24"
+            />
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="auth-password">
+              <span>Contraseña</span>
+            </label>
+            <div class="input-with-action">
+              <input
+                id="auth-password"
+                name="password"
+                type="password"
+                class="input"
+                autocomplete="current-password"
+                placeholder="Tu contraseña"
+                required
+                minlength="4"
+              />
+              <button type="button" class="input-action-btn" id="toggle-auth-pass" aria-label="Mostrar u ocultar contraseña"></button>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-full" id="auth-submit-btn">Entrar al panel</button>
+        </form>
+
+        <div class="auth-footer-links">
+          <a href="#" class="auth-chrome-link" id="open-chrome-link">
+            <span id="chrome-icon-slot" aria-hidden="true"></span>
+            <span>¿No te guarda la clave? Ábrelo en Chrome</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== AUTHENTICATED APP ==================== -->
+    <div id="app-shell" class="hidden">
+      <header class="topbar">
+        <div class="topbar-inner">
+          <div class="brand">
+            <span class="brand-logo" id="topbar-logo-slot"></span>
+            <span>FMA Staff</span>
+          </div>
+
+          <nav id="desktop-nav" class="primary-nav" aria-label="Navegación principal"></nav>
+
+          <div class="topbar-actions">
+            <div class="user-meta">
+              <span class="user-alias" id="header-alias"></span>
+              <span class="user-role" id="header-role"></span>
+            </div>
+            <button type="button" class="icon-btn" id="logout-btn" title="Cerrar sesión" aria-label="Cerrar sesión"></button>
+          </div>
+        </div>
+      </header>
+
+      <nav id="mobile-nav" class="mobile-nav" aria-label="Navegación móvil"></nav>
+
+      <main class="workspace">
+        <!-- VIEW: NUEVA SANCION -->
+        <section id="view-new" class="view-section">
+          <div class="view-header">
+            <h2 class="view-title">Nueva sanción</h2>
+            <div class="summary-strip" id="new-summary-strip"></div>
+          </div>
+
+          <div class="split-layout">
+            <div class="panel">
+              <div id="editing-draft-bar" class="editing-bar hidden">
+                <span>Editando borrador guardado en Pendientes.</span>
+                <button type="button" class="btn btn-ghost btn-sm" id="cancel-edit-btn">Cancelar edición</button>
+              </div>
+
+              <div id="new-feedback" class="form-notice hidden" role="status"></div>
+
+              <form id="sanction-form" novalidate>
+                <div class="field-row">
+                  <div class="field">
+                    <label class="field-label" for="inp-player">
+                      <span>Nombre</span>
+                    </label>
+                    <input id="inp-player" type="text" class="input" placeholder="Nombre del jugador" maxlength="64" required />
+                  </div>
+
+                  <div class="field">
+                    <label class="field-label" for="inp-pb">
+                      <span>PB</span>
+                    </label>
+                    <input id="inp-pb" type="text" class="input mono" placeholder="pb-...==" autocomplete="off" spellcheck="false" maxlength="64" required />
+                    <div class="pb-status" id="pb-norm-info"></div>
+                    <div class="pb-invalid hidden" id="pb-invalid-alert" role="alert"></div>
+                    <div class="pb-alert hidden" id="pb-dup-alert" role="status"></div>
+                  </div>
+                </div>
+
+                <div class="field-row">
+                  <div class="field">
+                    <label class="field-label" for="inp-server">
+                      <span>Servidor</span>
+                    </label>
+                    <select id="inp-server" class="select" required>
+                      <option value="">Selecciona un servidor</option>
+                      <option value="DUEL">DUEL</option>
+                      <option value="DUODUEL">DUODUEL</option>
+                      <option value="FUTSAL">FUTSAL</option>
+                      <option value="HUIRACOCHA">HUIRACOCHA</option>
+                      <option value="CANCHIS CANCHIS">CANCHIS CANCHIS</option>
+                    </select>
+                  </div>
+
+                  <div class="field">
+                    <label class="field-label" for="inp-type">
+                      <span>Tipo de sanción</span>
+                    </label>
+                    <select id="inp-type" class="select">
+                      <option value="Aviso">Aviso</option>
+                      <option value="Sanción temporal">Sanción temporal</option>
+                      <option value="Ban permanente">Ban permanente</option>
+                      <option value="Mutear">Mutear</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="field">
+                  <span class="field-label">Gravedad</span>
+                  <div class="segmented" role="radiogroup" aria-label="Gravedad de la sanción">
+                    <button type="button" class="seg-btn active" data-severity="Leve" role="radio" aria-checked="true">Leve</button>
+                    <button type="button" class="seg-btn" data-severity="Media" role="radio" aria-checked="false">Media</button>
+                    <button type="button" class="seg-btn" data-severity="Grave" role="radio" aria-checked="false">Grave</button>
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label class="field-label" for="inp-reason">
+                    <span>Motivo</span>
+                  </label>
+                  <textarea id="inp-reason" class="textarea" placeholder="Motivo" maxlength="1000" required></textarea>
+                  <div class="chip-group" id="reason-chips" aria-label="Etiquetas rápidas de motivo">
+                    <button type="button" class="chip-btn" data-tag="Insultos">Insultos</button>
+                    <button type="button" class="chip-btn" data-tag="Troll">Troll</button>
+                    <button type="button" class="chip-btn" data-tag="Spam">Spam</button>
+                    <button type="button" class="chip-btn" data-tag="Faltas de respeto">Faltas de respeto</button>
+                    <button type="button" class="chip-btn" data-tag="Uso de hacks">Uso de hacks</button>
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label class="field-label" for="inp-evidence-gallery">
+                    <span>Evidencia / Pruebas</span>
+                    <span class="field-hint mono" id="evidence-count-label">0/4</span>
+                  </label>
+                  <label class="gallery-trigger" id="gallery-trigger-label" for="inp-evidence-gallery">
+                    <span id="gallery-icon-slot" aria-hidden="true"></span>
+                    <span>Galería</span>
+                  </label>
+                  <input
+                    id="inp-evidence-gallery"
+                    type="file"
+                    accept="image/*,video/*"
+                    multiple
+                    class="sr-only"
+                  />
+                  <div id="evidence-grid" class="media-grid hidden"></div>
+                </div>
+
+                <div class="field">
+                  <label class="field-label" for="inp-notes">
+                    <span>Notas</span>
+                  </label>
+                  <textarea id="inp-notes" class="textarea" style="min-height:74px;" placeholder="Notas" maxlength="800"></textarea>
+                </div>
+
+                <div class="form-actions">
+                  <button type="submit" class="btn btn-primary" id="btn-send-sanction">Enviar</button>
+                  <button type="button" class="btn btn-secondary" id="btn-save-draft">Guardar en Pendientes</button>
+                  <button type="button" class="btn btn-ghost" id="btn-copy-message">Copiar mensaje</button>
+                </div>
+              </form>
+            </div>
+
+            <aside class="panel preview-sticky" aria-label="Vista previa de Discord">
+              <div class="section-heading">
+                <span>Vista previa</span>
+                <span class="section-sub">Discord</span>
+              </div>
+              <div class="discord-stage" id="live-embed-preview"></div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- VIEW: HISTORIAL -->
+        <section id="view-history" class="view-section hidden">
+          <div class="view-header">
+            <h2 class="view-title">Historial</h2>
+            <div class="header-actions">
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-export-json">Exportar JSON</button>
+              <label class="btn btn-ghost btn-sm" for="inp-import-json" style="cursor:pointer;">Importar JSON</label>
+              <input id="inp-import-json" type="file" accept="application/json,.json" class="sr-only" />
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="toolbar">
+              <div class="search-box">
+                <span id="hist-search-icon" aria-hidden="true"></span>
+                <input id="hist-search" type="search" class="input" placeholder="Buscar..." />
+              </div>
+              <select id="hist-filter-sev" class="select filter-select" aria-label="Filtrar por gravedad">
+                <option value="">Gravedad</option>
+                <option value="Leve">Leve</option>
+                <option value="Media">Media</option>
+                <option value="Grave">Grave</option>
+              </select>
+              <select id="hist-filter-type" class="select filter-select" aria-label="Filtrar por tipo de sanción">
+                <option value="">Tipo</option>
+                <option value="Aviso">Aviso</option>
+                <option value="Sanción temporal">Sanción temporal</option>
+                <option value="Ban permanente">Ban permanente</option>
+                <option value="Mutear">Mutear</option>
+              </select>
+              <select id="hist-filter-server" class="select filter-select" aria-label="Filtrar por servidor">
+                <option value="">Servidor</option>
+              </select>
+            </div>
+
+            <div class="summary-strip" id="history-summary" style="margin-bottom:14px;"></div>
+            <div class="table-wrap" id="history-table-wrap"></div>
+          </div>
+        </section>
+
+        <!-- VIEW: JUGADORES -->
+        <section id="view-players" class="view-section hidden">
+          <div class="view-header">
+            <h2 class="view-title">Jugadores</h2>
+            <div class="summary-strip" id="players-summary"></div>
+          </div>
+
+          <div class="panel">
+            <div class="toolbar">
+              <div class="search-box">
+                <span id="players-search-icon" aria-hidden="true"></span>
+                <input id="players-search" type="search" class="input" placeholder="Buscar PB o nombre..." />
+              </div>
+              <select id="players-sort" class="select filter-select" aria-label="Ordenar jugadores">
+                <option value="count">Más reportes</option>
+                <option value="recent">Más reciente</option>
+              </select>
+            </div>
+
+            <div class="table-wrap" id="players-table-wrap"></div>
+          </div>
+        </section>
+
+        <!-- VIEW: PENDIENTES -->
+        <section id="view-drafts" class="view-section hidden">
+          <div class="view-header">
+            <h2 class="view-title">Pendientes</h2>
+            <div class="summary-strip" id="drafts-summary"></div>
+          </div>
+
+          <div class="panel">
+            <div id="drafts-list-wrap"></div>
+          </div>
+        </section>
+
+        <!-- VIEW: CONEXION DISCORD (EXCLUSIVO OWNER - SE RENDERIZA SOLO SI ES OWNER) -->
+        <section id="view-discord" class="view-section hidden"></section>
+      </main>
+    </div>
+  </div>
+
+  <!-- MODAL: DETALLE REPORTE -->
+  <div id="report-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="report-modal-title">
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <div>
+          <h3 class="modal-title" id="report-modal-title">Detalle de sanción</h3>
+          <p class="modal-subtitle" id="report-modal-sub"></p>
+        </div>
+        <button type="button" class="icon-btn" id="close-report-modal" aria-label="Cerrar"></button>
+      </div>
+      <div id="report-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: DETALLE PB -->
+  <div id="pb-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pb-modal-title">
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <div>
+          <h3 class="modal-title mono" id="pb-modal-title"></h3>
+          <p class="modal-subtitle" id="pb-modal-sub"></p>
+        </div>
+        <button type="button" class="icon-btn" id="close-pb-modal" aria-label="Cerrar"></button>
+      </div>
+      <div id="pb-modal-body"></div>
+    </div>
+  </div>
+
+  <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="true"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =====================================================================
+         NOTA TECNICA DE SEGURIDAD:
+         Al tratarse de un archivo HTML estatico autocontenido, la validacion
+         local de la cuenta owner (ADMIN / 101319) funciona como filtro rapido
+         de interfaz y NO oculta secretos ante inspeccion del codigo fuente.
+         Para proteger credenciales y la URL del webhook frente a usuarios
+         avanzados, configura Supabase o Firebase en CLOUD_CONFIG y gestiona
+         roles y envio desde servidor.
+         ===================================================================== */
+      const OWNER_ALIAS = 'ADMIN';
+      const OWNER_KEY = '101319';
+
+      /* =====================================================================
+         SINCRONIZACION GRATUITA OPCIONAL (Supabase / Firebase)
+         Deja mode: 'local' para usar localStorage inmediato + Exportar/Importar JSON.
+         ===================================================================== */
+      const CLOUD_CONFIG = {
+        mode: 'local', // 'local' | 'supabase' | 'firebase'
+        internalEmailDomain: 'fma.local',
+        supabaseUrl: '',
+        supabaseAnonKey: '',
+        firebaseApiKey: '',
+        firebaseProjectId: ''
+      };
+
+      const STORAGE_KEYS = {
+        users: 'fma_users_v2',
+        session: 'fma_session_v2',
+        reports: 'fma_reports_v2',
+        drafts: 'fma_drafts_v2',
+        webhook: 'fma_webhook_url_v2',
+        webhooks: 'fma_webhooks_v3',
+        seeded: 'fma_seeded_v2',
+        cleanReset: 'fma_clean_reset_v3'
+      };
+
+      const FMA_SERVERS = ['DUEL', 'DUODUEL', 'FUTSAL', 'HUIRACOCHA', 'CANCHIS CANCHIS'];
+      const SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 30;
+      const MAX_EVIDENCE_FILES = 4;
+      const WEBHOOK_SLOTS = 5;
+
+      /* =====================================================================
+         LOGO FMA (VECTORIAL INLINE CON IDS UNICOS) E ICONOS SVG MINIMALISTAS
+         ===================================================================== */
+      let fmaLogoSeq = 0;
+      function fmaLogoSvg() {
+        fmaLogoSeq += 1;
+        const cId = 'fmaCrown_' + fmaLogoSeq;
+        const sId = 'fmaSphere_' + fmaLogoSeq;
+        const lId = 'fmaLens_' + fmaLogoSeq;
+        return [
+          '<svg viewBox="0 0 120 120" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Logo FMA">',
+          '<defs>',
+          '<linearGradient id="' + cId + '" x1="0%" y1="0%" x2="100%" y2="100%">',
+          '<stop offset="0%" stop-color="#c084fc"/>',
+          '<stop offset="55%" stop-color="#a855f7"/>',
+          '<stop offset="100%" stop-color="#6d28d9"/>',
+          '</linearGradient>',
+          '<radialGradient id="' + sId + '" cx="35%" cy="30%" r="72%">',
+          '<stop offset="0%" stop-color="#3b2667"/>',
+          '<stop offset="52%" stop-color="#1b1236"/>',
+          '<stop offset="100%" stop-color="#090713"/>',
+          '</radialGradient>',
+          '<linearGradient id="' + lId + '" x1="0%" y1="0%" x2="100%" y2="100%">',
+          '<stop offset="0%" stop-color="#2e1065"/>',
+          '<stop offset="100%" stop-color="#090710"/>',
+          '</linearGradient>',
+          '</defs>',
+          '<path d="M31 35 L25 14 L46 25 L60 7 L74 25 L95 14 L89 35 Z" fill="url(#' + cId + ')" stroke="#e9d5ff" stroke-width="1.6" stroke-linejoin="round"/>',
+          '<circle cx="25" cy="12" r="2.6" fill="#e9d5ff"/>',
+          '<circle cx="60" cy="6" r="3" fill="#f3e8ff"/>',
+          '<circle cx="95" cy="12" r="2.6" fill="#e9d5ff"/>',
+          '<rect x="31" y="34" width="58" height="6" rx="3" fill="#7c3aed" stroke="#d8b4fe" stroke-width="1.2"/>',
+          '<circle cx="60" cy="68" r="31" fill="url(#' + sId + ')" stroke="#a855f7" stroke-width="2.2"/>',
+          '<path d="M40 50 C47 43, 62 41, 74 46" fill="none" stroke="rgba(233,213,255,0.28)" stroke-width="2.5" stroke-linecap="round"/>',
+          '<path d="M27 59 L93 59" stroke="#e9d5ff" stroke-width="2.6" stroke-linecap="round"/>',
+          '<path d="M31 58 H55 C55 68 51 74 43 74 C35 74 31 68 31 58 Z" fill="url(#' + lId + ')" stroke="#c084fc" stroke-width="2"/>',
+          '<path d="M65 58 H89 C89 68 85 74 77 74 C69 74 65 68 65 58 Z" fill="url(#' + lId + ')" stroke="#c084fc" stroke-width="2"/>',
+          '<path d="M55 61 C57.5 59.2, 62.5 59.2, 65 61" fill="none" stroke="#c084fc" stroke-width="2.4" stroke-linecap="round"/>',
+          '<path d="M36 62 L44 62 L39 70" fill="none" stroke="rgba(233,213,255,0.55)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+          '<path d="M70 62 L78 62 L73 70" fill="none" stroke="rgba(233,213,255,0.55)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+          '<rect x="26" y="88" width="68" height="24" rx="6" fill="#09080f" stroke="#a855f7" stroke-width="1.8"/>',
+          '<text x="60" y="105.5" text-anchor="middle" font-family="Outfit, system-ui, sans-serif" font-weight="700" font-size="16" letter-spacing="2.4" fill="#f5f3ff">FMA</text>',
+          '</svg>'
+        ].join('');
+      }
+
+      function iconSvg(name, size) {
+        const s = size || 17;
+        const paths = {
+          plus: '<path d="M12 5v14M5 12h14"/>',
+          history: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/>',
+          users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+          inbox: '<polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
+          link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+          logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>',
+          gallery: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>',
+          video: '<rect x="2" y="6" width="14" height="12" rx="2"/><path d="m22 7-6 5 6 5V7z"/>',
+          eye: '<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>',
+          eyeOff: '<path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/>',
+          search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+          x: '<path d="M18 6 6 18M6 6l12 12"/>',
+          check: '<path d="M20 6 9 17l-5-5"/>',
+          alert: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+          info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
+          copy: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+          send: '<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
+          trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
+          edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+          external: '<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>'
+        };
+        return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (paths[name] || '') + '</svg>';
+      }
+
+      /* =====================================================================
+         UTILIDADES SEGURAS
+         ===================================================================== */
+      function escapeHtml(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function normalizeAlias(raw) {
+        return String(raw || '').trim().replace(/\s+/g, ' ').slice(0, 24);
+      }
+
+      function aliasKey(raw) {
+        return String(raw || '').trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');
+      }
+
+      function aliasToInternalEmail(raw) {
+        return aliasKey(raw) + '@' + CLOUD_CONFIG.internalEmailDomain;
+      }
+
+      function normalizePb(raw) {
+        return String(raw || '').trim().toLowerCase().replace(/\s+/g, '');
+      }
+
+      function validatePbFormat(raw) {
+        const v = normalizePb(raw);
+        if (!v) return 'Ingresa el PB (pb-...==).';
+        if (/^pb-[a-z0-9+/_-]+==$/.test(v)) return '';
+        if (!v.startsWith('pb-')) return 'PB inválido: debe empezar con pb-.';
+        if (!v.endsWith('==')) {
+          return 'PB incompleto: debe terminar en ==.';
+        }
+        const body = v.slice(3, -2);
+        if (!body) return 'PB incompleto: falta el código entre pb- y ==.';
+        if (body.indexOf('=') !== -1) return 'PB inválido: solo debe llevar == al final.';
+        return 'PB inválido: contiene caracteres no permitidos.';
+      }
+
+      function isSafeMediaSrc(url) {
+        const s = String(url || '').trim();
+        if (!s) return false;
+        return /^https?:\/\//i.test(s) || /^data:(image|video)\//i.test(s) || /^blob:/i.test(s);
+      }
+
+      function isValidWebhookUrl(url) {
+        return /^https:\/\/(discord\.com|discordapp\.com|ptb\.discord\.com|canary\.discord\.com)\/api\/webhooks\/\d+\/[A-Za-z0-9_-]+/.test(String(url || '').trim());
+      }
+
+      function uid(prefix) {
+        if (window.crypto && crypto.randomUUID) {
+          return prefix + '_' + crypto.randomUUID();
+        }
+        return prefix + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 9);
+      }
+
+      function formatDate(iso) {
+        if (!iso) return '-';
+        try {
+          return new Date(iso).toLocaleString('es-ES', {
+            day: '2-digit',
+            month: '2-digit',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit'
+          });
+        } catch (e) {
+          return iso;
+        }
+      }
+
+      function severityColorHex(sev) {
+        if (sev === 'Grave') return '#ef4444';
+        if (sev === 'Media') return '#f59e0b';
+        return '#38bdf8';
+      }
+
+      function severityColorInt(sev) {
+        if (sev === 'Grave') return 0xef4444;
+        if (sev === 'Media') return 0xf59e0b;
+        return 0x38bdf8;
+      }
+
+      function sha256Fallback(ascii) {
+        function rr(v, n) { return (v >>> n) | (v << (32 - n)); }
+        const maxWord = Math.pow(2, 32);
+        let i, j, res = '';
+        const w = [], bitLen = ascii.length * 8;
+        let h = sha256Fallback.h = sha256Fallback.h || [];
+        let k = sha256Fallback.k = sha256Fallback.k || [];
+        let p = k.length;
+        const comp = {};
+        for (let c = 2; p < 64; c++) {
+          if (!comp[c]) {
+            for (i = 0; i < 313; i += c) comp[i] = c;
+            h[p] = (Math.pow(c, 0.5) * maxWord) | 0;
+            k[p++] = (Math.pow(c, 1 / 3) * maxWord) | 0;
+          }
+        }
+        ascii += '\x80';
+        while (ascii.length % 64 - 56) ascii += '\x00';
+        for (i = 0; i < ascii.length; i++) {
+          j = ascii.charCodeAt(i);
+          if (j >> 8) return '';
+          w[i >> 2] |= j << ((3 - i) % 4) * 8;
+        }
+        w[w.length] = (bitLen / maxWord) | 0;
+        w[w.length] = bitLen;
+        for (j = 0; j < w.length;) {
+          const blk = w.slice(j, j += 16), old = h;
+          h = h.slice(0, 8);
+          for (i = 0; i < 64; i++) {
+            const w15 = blk[i - 15], w2 = blk[i - 2];
+            const a = h[0], e = h[4];
+            const t1 = h[7] + (rr(e, 6) ^ rr(e, 11) ^ rr(e, 25)) + ((e & h[5]) ^ ((~e) & h[6])) + k[i] +
+              (blk[i] = (i < 16) ? blk[i] : (blk[i - 16] + (rr(w15, 7) ^ rr(w15, 18) ^ (w15 >>> 3)) + blk[i - 7] + (rr(w2, 17) ^ rr(w2, 19) ^ (w2 >>> 10))) | 0);
+            const t2 = (rr(a, 2) ^ rr(a, 13) ^ rr(a, 22)) + ((a & h[1]) ^ (a & h[2]) ^ (h[1] & h[2]));
+            h = [(t1 + t2) | 0].concat(h);
+            h[4] = (h[4] + t1) | 0;
+          }
+          for (i = 0; i < 8; i++) h[i] = (h[i] + old[i]) | 0;
+        }
+        for (i = 0; i < 8; i++) {
+          for (j = 3; j + 1; j--) {
+            const b = (h[i] >> (j * 8)) & 255;
+            res += (b < 16 ? '0' : '') + b.toString(16);
+          }
+        }
+        return res;
+      }
+
+      async function sha256Hex(text) {
+        if (window.crypto && crypto.subtle && window.TextEncoder) {
+          const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+          return Array.from(new Uint8Array(buf)).map(function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+        }
+        return sha256Fallback(unescape(encodeURIComponent(text)));
+      }
+
+      function randomSaltHex() {
+        const bytes = new Uint8Array(16);
+        if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(bytes);
+        else for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+        return Array.from(bytes).map(function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+      }
+
+      function readJson(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch (e) {
+          return fallback;
+        }
+      }
+
+      function writeJson(key, value) {
+        localStorage.setItem(key, JSON.stringify(value));
+      }
+
+      /* =====================================================================
+         ESTADO GLOBAL
+         ===================================================================== */
+      const state = {
+        authMode: 'login',
+        session: null,
+        activeTab: 'new',
+        reports: [],
+        drafts: [],
+        editingDraftId: null,
+        severity: 'Leve',
+        // Hasta 4 archivos elegidos desde galeria: { id, name, kind, mime, previewUrl, dataUrl, file }
+        evidenceItems: [],
+        confirmDeleteReportId: null,
+        confirmDeleteDraftId: null
+      };
+
+      function isOwner() {
+        return !!(state.session && state.session.role === 'owner' && state.session.alias === OWNER_ALIAS);
+      }
+
+      function purgeLegacyDemoData() {
+        if (!localStorage.getItem(STORAGE_KEYS.cleanReset)) {
+          localStorage.removeItem(STORAGE_KEYS.reports);
+          localStorage.removeItem(STORAGE_KEYS.drafts);
+          localStorage.removeItem(STORAGE_KEYS.seeded);
+          localStorage.setItem(STORAGE_KEYS.cleanReset, '1');
+          return;
+        }
+        const demoReportIds = { rep_demo_1: true, rep_demo_2: true, rep_demo_3: true };
+        const demoDraftIds = { drf_demo_1: true };
+        const storedReports = readJson(STORAGE_KEYS.reports, []);
+        const cleanReports = Array.isArray(storedReports) ? storedReports.filter(function (r) { return r && !demoReportIds[r.id]; }) : [];
+        if (cleanReports.length !== (Array.isArray(storedReports) ? storedReports.length : 0)) {
+          writeJson(STORAGE_KEYS.reports, cleanReports);
+        }
+        const storedDrafts = readJson(STORAGE_KEYS.drafts, []);
+        const cleanDrafts = Array.isArray(storedDrafts) ? storedDrafts.filter(function (d) { return d && !demoDraftIds[d.id]; }) : [];
+        if (cleanDrafts.length !== (Array.isArray(storedDrafts) ? storedDrafts.length : 0)) {
+          writeJson(STORAGE_KEYS.drafts, cleanDrafts);
+        }
+      }
+
+      /* =====================================================================
+         AUTENTICACION SIMPLE (SIN CODIGO DE INVITACION)
+         ===================================================================== */
+      const AuthService = {
+        async login(aliasInput, password) {
+          const alias = normalizeAlias(aliasInput);
+          const upper = alias.toUpperCase();
+          const key = aliasKey(alias);
+          if (!key || key.length < 2) throw new Error('Ingresa un alias válido (mínimo 2 caracteres).');
+          if (!password) throw new Error('Ingresa tu contraseña.');
+
+          // Validacion local preconfigurada para rol owner (ADMIN / 101319)
+          if (upper === OWNER_ALIAS) {
+            if (password !== OWNER_KEY) {
+              throw new Error('Contraseña incorrecta para ADMIN.');
+            }
+            const ownerSession = {
+              alias: OWNER_ALIAS,
+              key: 'admin',
+              role: 'owner',
+              expiresAt: Date.now() + SESSION_TTL_MS
+            };
+            writeJson(STORAGE_KEYS.session, ownerSession);
+            return ownerSession;
+          }
+
+          if (CLOUD_CONFIG.mode === 'supabase') {
+            return await supabaseLogin(key, password);
+          }
+          if (CLOUD_CONFIG.mode === 'firebase') {
+            return await firebaseLogin(key, password);
+          }
+
+          const users = readJson(STORAGE_KEYS.users, []);
+          const found = users.find(function (u) { return u.key === key; });
+          if (!found) {
+            throw new Error('Alias no registrado. Cambia a Crear cuenta.');
+          }
+          const hash = await sha256Hex(found.salt + ':' + password);
+          if (hash !== found.hash) {
+            throw new Error('Contraseña incorrecta.');
+          }
+          const session = {
+            alias: found.alias,
+            key: found.key,
+            role: 'staff',
+            expiresAt: Date.now() + SESSION_TTL_MS
+          };
+          writeJson(STORAGE_KEYS.session, session);
+          return session;
+        },
+
+        async register(aliasInput, password) {
+          const alias = normalizeAlias(aliasInput);
+          const upper = alias.toUpperCase();
+          const key = aliasKey(alias);
+          if (!key || key.length < 2) throw new Error('Ingresa un alias válido (mínimo 2 caracteres).');
+          if (!password || password.length < 4) throw new Error('La contraseña debe tener al menos 4 caracteres.');
+          if (upper === OWNER_ALIAS) {
+            throw new Error('El alias ADMIN está reservado para el owner.');
+          }
+
+          if (CLOUD_CONFIG.mode === 'supabase') {
+            return await supabaseRegister(upper, key, password);
+          }
+          if (CLOUD_CONFIG.mode === 'firebase') {
+            return await firebaseRegister(upper, key, password);
+          }
+
+          const users = readJson(STORAGE_KEYS.users, []);
+          if (users.some(function (u) { return u.key === key; })) {
+            throw new Error('Ese alias ya existe. Inicia sesión.');
+          }
+          const salt = randomSaltHex();
+          const hash = await sha256Hex(salt + ':' + password);
+          users.push({
+            alias: upper,
+            key: key,
+            salt: salt,
+            hash: hash,
+            role: 'staff',
+            createdAt: new Date().toISOString()
+          });
+          writeJson(STORAGE_KEYS.users, users);
+
+          const session = {
+            alias: upper,
+            key: key,
+            role: 'staff',
+            expiresAt: Date.now() + SESSION_TTL_MS
+          };
+          writeJson(STORAGE_KEYS.session, session);
+          return session;
+        },
+
+        restoreSession() {
+          const s = readJson(STORAGE_KEYS.session, null);
+          if (!s || !s.alias) return null;
+          if (s.expiresAt && Date.now() > s.expiresAt) {
+            localStorage.removeItem(STORAGE_KEYS.session);
+            return null;
+          }
+          // Asegurar consistencia estricta de rol owner
+          s.role = (s.alias === OWNER_ALIAS && s.role === 'owner') ? 'owner' : 'staff';
+          return s;
+        },
+
+        logout() {
+          localStorage.removeItem(STORAGE_KEYS.session);
+          state.session = null;
+          state.editingDraftId = null;
+          clearEvidenceItems();
+        }
+      };
+
+      /* --- Conectores REST gratuitos opcionales (Supabase / Firebase) --- */
+      async function supabaseLogin(key, password) {
+        const res = await fetch(CLOUD_CONFIG.supabaseUrl + '/auth/v1/token?grant_type=password', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', apikey: CLOUD_CONFIG.supabaseAnonKey },
+          body: JSON.stringify({ email: aliasToInternalEmail(key), password: password })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error_description || data.msg || 'Credenciales inválidas.');
+        const session = {
+          alias: key.toUpperCase(),
+          key: key,
+          role: 'staff',
+          accessToken: data.access_token,
+          expiresAt: Date.now() + SESSION_TTL_MS
+        };
+        writeJson(STORAGE_KEYS.session, session);
+        return session;
+      }
+
+      async function supabaseRegister(alias, key, password) {
+        const res = await fetch(CLOUD_CONFIG.supabaseUrl + '/auth/v1/signup', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', apikey: CLOUD_CONFIG.supabaseAnonKey },
+          body: JSON.stringify({
+            email: aliasToInternalEmail(key),
+            password: password,
+            data: { alias: alias, role: 'staff' }
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.msg || data.error_description || 'No se pudo registrar la cuenta.');
+        return await supabaseLogin(key, password);
+      }
+
+      async function firebaseLogin(key, password) {
+        const url = 'https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=' + encodeURIComponent(CLOUD_CONFIG.firebaseApiKey);
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: aliasToInternalEmail(key), password: password, returnSecureToken: true })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error((data.error && data.error.message) || 'Credenciales inválidas.');
+        const session = {
+          alias: key.toUpperCase(),
+          key: key,
+          role: 'staff',
+          accessToken: data.idToken,
+          expiresAt: Date.now() + SESSION_TTL_MS
+        };
+        writeJson(STORAGE_KEYS.session, session);
+        return session;
+      }
+
+      async function firebaseRegister(alias, key, password) {
+        const url = 'https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=' + encodeURIComponent(CLOUD_CONFIG.firebaseApiKey);
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: aliasToInternalEmail(key), password: password, returnSecureToken: true })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error((data.error && data.error.message) || 'No se pudo registrar la cuenta.');
+        return await firebaseLogin(key, password);
+      }
+
+      /* =====================================================================
+         CAPA DE PERSISTENCIA (SUPABASE/FIREBASE OPCIONAL + LOCALSTORAGE)
+         ===================================================================== */
+      const DataStore = {
+        async loadAll() {
+          if (CLOUD_CONFIG.mode === 'supabase' && CLOUD_CONFIG.supabaseUrl && state.session && state.session.accessToken) {
+            try {
+              const headers = {
+                apikey: CLOUD_CONFIG.supabaseAnonKey,
+                Authorization: 'Bearer ' + state.session.accessToken
+              };
+              const [rRes, dRes] = await Promise.all([
+                fetch(CLOUD_CONFIG.supabaseUrl + '/rest/v1/reports?select=*&order=created_at.desc', { headers: headers }),
+                fetch(CLOUD_CONFIG.supabaseUrl + '/rest/v1/drafts?select=*&order=updated_at.desc', { headers: headers })
+              ]);
+              if (rRes.ok && dRes.ok) {
+                state.reports = (await rRes.json()).map(function (r) {
+                  return {
+                    id: r.id,
+                    player: r.player,
+                    pb: normalizePb(r.pb),
+                    server: r.server,
+                    type: r.type,
+                    severity: r.severity,
+                    reason: r.reason,
+                    evidence: Array.isArray(r.evidence) ? r.evidence : [],
+                    notes: r.notes || '',
+                    staffAlias: r.staff_alias,
+                    createdAt: r.created_at,
+                    discordSent: !!r.discord_sent
+                  };
+                });
+                state.drafts = (await dRes.json()).map(function (d) {
+                  return {
+                    id: d.id,
+                    player: d.player,
+                    pb: normalizePb(d.pb),
+                    server: d.server,
+                    type: d.type,
+                    severity: d.severity,
+                    reason: d.reason,
+                    evidence: Array.isArray(d.evidence) ? d.evidence : [],
+                    notes: d.notes || '',
+                    staffAlias: d.staff_alias,
+                    updatedAt: d.updated_at
+                  };
+                });
+                return;
+              }
+            } catch (e) {
+              // Fallback inmediato a localStorage
+            }
+          }
+
+          purgeLegacyDemoData();
+          state.reports = readJson(STORAGE_KEYS.reports, []).map(normalizeStoredReport).sort(function (a, b) {
+            return new Date(b.createdAt) - new Date(a.createdAt);
+          });
+          state.drafts = readJson(STORAGE_KEYS.drafts, []).map(normalizeStoredDraft).sort(function (a, b) {
+            return new Date(b.updatedAt) - new Date(a.updatedAt);
+          });
+        },
+
+        async addReport(report) {
+          state.reports.unshift(report);
+          try {
+            writeJson(STORAGE_KEYS.reports, state.reports);
+          } catch (e) {
+            // Si alguna imagen base64 llena localStorage, guardar metadata ligera sin perder el registro
+            const lite = state.reports.map(function (r) {
+              return Object.assign({}, r, {
+                evidence: (r.evidence || []).map(function (ev) {
+                  return { name: ev.name, kind: ev.kind, mime: ev.mime, dataUrl: '' };
+                })
+              });
+            });
+            writeJson(STORAGE_KEYS.reports, lite);
+          }
+          if (CLOUD_CONFIG.mode === 'supabase' && CLOUD_CONFIG.supabaseUrl && state.session && state.session.accessToken) {
+            try {
+              await fetch(CLOUD_CONFIG.supabaseUrl + '/rest/v1/reports', {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  apikey: CLOUD_CONFIG.supabaseAnonKey,
+                  Authorization: 'Bearer ' + state.session.accessToken
+                },
+                body: JSON.stringify({
+                  player: report.player,
+                  pb: report.pb,
+                  server: report.server,
+                  type: report.type,
+                  severity: report.severity,
+                  reason: report.reason,
+                  evidence: (report.evidence || []).map(function (ev) { return { name: ev.name, kind: ev.kind, mime: ev.mime }; }),
+                  notes: report.notes,
+                  staff_alias: report.staffAlias,
+                  discord_sent: report.discordSent
+                })
+              });
+            } catch (e) { /* fallback ya persistido en localStorage */ }
+          }
+        },
+
+        async deleteReport(id) {
+          const target = state.reports.find(function (r) { return r.id === id; });
+          if (!target) return;
+          if (!isOwner() && target.staffAlias !== state.session.alias) {
+            throw new Error('Solo ADMIN o el autor puede eliminar este reporte.');
+          }
+          state.reports = state.reports.filter(function (r) { return r.id !== id; });
+          writeJson(STORAGE_KEYS.reports, state.reports);
+        },
+
+        async saveDraft(draft) {
+          const idx = state.drafts.findIndex(function (d) { return d.id === draft.id; });
+          if (idx >= 0) state.drafts[idx] = draft;
+          else state.drafts.unshift(draft);
+          state.drafts.sort(function (a, b) { return new Date(b.updatedAt) - new Date(a.updatedAt); });
+          try {
+            writeJson(STORAGE_KEYS.drafts, state.drafts);
+          } catch (e) {
+            const lite = state.drafts.map(function (d) {
+              return Object.assign({}, d, {
+                evidence: (d.evidence || []).map(function (ev) { return { name: ev.name, kind: ev.kind, mime: ev.mime, dataUrl: '' }; })
+              });
+            });
+            writeJson(STORAGE_KEYS.drafts, lite);
+          }
+        },
+
+        async deleteDraft(id) {
+          state.drafts = state.drafts.filter(function (d) { return d.id !== id; });
+          writeJson(STORAGE_KEYS.drafts, state.drafts);
+        },
+
+        readWebhooksInternal() {
+          const saved = readJson(STORAGE_KEYS.webhooks, null);
+          const list = [];
+          for (let i = 0; i < WEBHOOK_SLOTS; i++) {
+            const item = Array.isArray(saved) && saved[i] ? saved[i] : null;
+            list.push({
+              name: item && item.name ? String(item.name).slice(0, 32) : 'Webhook ' + (i + 1),
+              url: item && item.url ? String(item.url).trim() : ''
+            });
+          }
+          // Migracion automatica desde webhook unico anterior
+          if (!list.some(function (w) { return w.url; })) {
+            const legacy = String(localStorage.getItem(STORAGE_KEYS.webhook) || '').trim();
+            if (legacy) list[0].url = legacy;
+          }
+          return list;
+        },
+
+        saveWebhooksOwner(list) {
+          if (!isOwner()) throw new Error('Acceso exclusivo del owner.');
+          const normalized = [];
+          for (let i = 0; i < WEBHOOK_SLOTS; i++) {
+            const item = list[i] || {};
+            normalized.push({
+              name: String(item.name || ('Webhook ' + (i + 1))).trim().slice(0, 32) || ('Webhook ' + (i + 1)),
+              url: String(item.url || '').trim()
+            });
+          }
+          writeJson(STORAGE_KEYS.webhooks, normalized);
+          // Limpiar clave heredada si ya se guardo la lista
+          localStorage.removeItem(STORAGE_KEYS.webhook);
+        }
+      };
+
+      function normalizeStoredReport(r) {
+        return {
+          id: r.id || uid('rep'),
+          player: String(r.player || ''),
+          pb: normalizePb(r.pb),
+          server: String(r.server || ''),
+          type: String(r.type || 'Aviso'),
+          severity: ['Leve', 'Media', 'Grave'].includes(r.severity) ? r.severity : 'Leve',
+          reason: String(r.reason || ''),
+          evidence: Array.isArray(r.evidence) ? r.evidence.slice(0, MAX_EVIDENCE_FILES) : [],
+          notes: String(r.notes || ''),
+          staffAlias: String(r.staffAlias || '-'),
+          createdAt: r.createdAt || new Date().toISOString(),
+          discordSent: !!r.discordSent
+        };
+      }
+
+      function normalizeStoredDraft(d) {
+        return {
+          id: d.id || uid('drf'),
+          player: String(d.player || ''),
+          pb: normalizePb(d.pb),
+          server: String(d.server || ''),
+          type: String(d.type || 'Aviso'),
+          severity: ['Leve', 'Media', 'Grave'].includes(d.severity) ? d.severity : 'Leve',
+          reason: String(d.reason || ''),
+          evidence: Array.isArray(d.evidence) ? d.evidence.slice(0, MAX_EVIDENCE_FILES) : [],
+          notes: String(d.notes || ''),
+          staffAlias: String(d.staffAlias || '-'),
+          updatedAt: d.updatedAt || new Date().toISOString()
+        };
+      }
+
+      /* =====================================================================
+         GALERIA DE EVIDENCIAS (HASTA 4 ARCHIVOS IMAGEN/VIDEO, SIN CAPTURE)
+         ===================================================================== */
+      function clearEvidenceItems() {
+        state.evidenceItems.forEach(function (item) {
+          if (item.previewUrl && item.previewUrl.startsWith('blob:')) {
+            try { URL.revokeObjectURL(item.previewUrl); } catch (e) {}
+          }
+        });
+        state.evidenceItems = [];
+      }
+
+      function compressImageToDataUrl(file, maxW, quality) {
+        return new Promise(function (resolve) {
+          const reader = new FileReader();
+          reader.onerror = function () { resolve(''); };
+          reader.onload = function () {
+            const img = new Image();
+            img.onerror = function () { resolve(''); };
+            img.onload = function () {
+              const scale = Math.min(1, maxW / img.width);
+              const canvas = document.createElement('canvas');
+              canvas.width = Math.max(1, Math.round(img.width * scale));
+              canvas.height = Math.max(1, Math.round(img.height * scale));
+              canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+              try {
+                resolve(canvas.toDataURL('image/jpeg', quality));
+              } catch (e) {
+                resolve('');
+              }
+            };
+            img.src = reader.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      async function handleGalleryFiles(fileList) {
+        const files = Array.from(fileList || []);
+        if (files.length === 0) return;
+        const remaining = MAX_EVIDENCE_FILES - state.evidenceItems.length;
+        if (remaining <= 0) {
+          showToast('Máximo 4 archivos por reporte.', 'error');
+          return;
+        }
+        const slice = files.slice(0, remaining);
+        if (files.length > remaining) {
+          showToast('Solo se agregaron los primeros ' + remaining + ' archivo(s) (máximo 4).', 'info');
+        }
+
+        for (let i = 0; i < slice.length; i++) {
+          const f = slice[i];
+          const isVideo = /^video\//i.test(f.type);
+          const isImage = /^image\//i.test(f.type);
+          if (!isVideo && !isImage) continue;
+
+          const previewUrl = URL.createObjectURL(f);
+          let dataUrl = '';
+          if (isImage) {
+            dataUrl = await compressImageToDataUrl(f, 800, 0.72);
+          }
+
+          state.evidenceItems.push({
+            id: uid('ev'),
+            name: f.name || (isVideo ? 'video.mp4' : 'imagen.jpg'),
+            kind: isVideo ? 'video' : 'image',
+            mime: f.type || (isVideo ? 'video/mp4' : 'image/jpeg'),
+            previewUrl: previewUrl,
+            dataUrl: dataUrl,
+            file: f
+          });
+        }
+
+        renderEvidenceGrid();
+        renderLiveEmbed();
+      }
+
+      function renderEvidenceGrid() {
+        const countLabel = document.getElementById('evidence-count-label');
+        const trigger = document.getElementById('gallery-trigger-label');
+        const grid = document.getElementById('evidence-grid');
+        const n = state.evidenceItems.length;
+
+        countLabel.textContent = n + '/' + MAX_EVIDENCE_FILES + ' archivos';
+        trigger.classList.toggle('disabled', n >= MAX_EVIDENCE_FILES);
+
+        if (n === 0) {
+          grid.classList.add('hidden');
+          grid.innerHTML = '';
+          return;
+        }
+
+        grid.classList.remove('hidden');
+        grid.innerHTML = state.evidenceItems.map(function (ev) {
+          const src = ev.previewUrl || ev.dataUrl || '';
+          let mediaHtml = '';
+          if (ev.kind === 'video' && isSafeMediaSrc(src)) {
+            mediaHtml = '<video src="' + escapeHtml(src) + '" muted playsinline preload="metadata"></video>';
+          } else if (ev.kind === 'image' && isSafeMediaSrc(src)) {
+            mediaHtml = '<img src="' + escapeHtml(src) + '" alt="' + escapeHtml(ev.name) + '" />';
+          } else {
+            mediaHtml = '<div class="media-placeholder">' + iconSvg(ev.kind === 'video' ? 'video' : 'gallery', 18) + '<span>' + escapeHtml(ev.name) + '</span></div>';
+          }
+          return (
+            '<div class="media-thumb">' +
+            mediaHtml +
+            '<span class="media-thumb-kind">' + (ev.kind === 'video' ? 'VIDEO' : 'IMG') + '</span>' +
+            '<button type="button" class="media-remove" data-remove-ev="' + escapeHtml(ev.id) + '" aria-label="Quitar archivo">' + iconSvg('x', 14) + '</button>' +
+            '</div>'
+          );
+        }).join('');
+
+        grid.querySelectorAll('[data-remove-ev]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const id = btn.getAttribute('data-remove-ev');
+            const target = state.evidenceItems.find(function (x) { return x.id === id; });
+            if (target && target.previewUrl && target.previewUrl.startsWith('blob:')) {
+              try { URL.revokeObjectURL(target.previewUrl); } catch (e) {}
+            }
+            state.evidenceItems = state.evidenceItems.filter(function (x) { return x.id !== id; });
+            renderEvidenceGrid();
+            renderLiveEmbed();
+          });
+        });
+      }
+
+      /* =====================================================================
+         DISCORD WEBHOOK Y VISTA PREVIA DEL EMBED (CERO EMOJIS)
+         ===================================================================== */
+      function formatDiscordCode(val) {
+        const clean = String(val || '').replace(/`/g, '').trim();
+        return clean ? '`' + clean + '`' : '-';
+      }
+
+      function buildDiscordEmbedPayload(report, countOverride) {
+        const pbTotal = typeof countOverride === 'number' ? countOverride : countReportsByPb(report.pb);
+        const filesCount = (report.evidence || []).length;
+        const fields = [
+          { name: 'Jugador', value: report.player || '-', inline: true },
+          { name: 'PB', value: formatDiscordCode(report.pb), inline: true },
+          { name: 'Servidor', value: report.server || '-', inline: true },
+          { name: 'Gravedad', value: report.severity || 'Leve', inline: true },
+          { name: 'Registrado por', value: report.staffAlias || '-', inline: true },
+          { name: 'Reportes PB', value: String(pbTotal || 1), inline: true }
+        ];
+        if (filesCount > 0) {
+          fields.push({ name: 'Pruebas adjuntas', value: filesCount + (filesCount === 1 ? ' archivo' : ' archivos'), inline: false });
+        }
+        return {
+          username: 'FMA Staff',
+          embeds: [{
+            author: { name: 'FMA Staff' },
+            title: report.type + ' - ' + report.player,
+            description: report.reason || 'Sin motivo especificado.',
+            color: severityColorInt(report.severity),
+            fields: fields,
+            footer: { text: 'FMA Staff | Registro interno' },
+            timestamp: report.createdAt || new Date().toISOString()
+          }]
+        };
+      }
+
+      function buildPlainTextMessage(report) {
+        const evCount = (report.evidence || []).length;
+        return [
+          '[FMA Staff] ' + report.type,
+          'Jugador: ' + (report.player || '-'),
+          'PB: ' + formatDiscordCode(report.pb),
+          'Servidor: ' + (report.server || '-'),
+          'Gravedad: ' + (report.severity || 'Leve'),
+          'Motivo: ' + (report.reason || '-'),
+          'Pruebas adjuntas: ' + (evCount > 0 ? evCount + ' archivo(s)' : 'Ninguna'),
+          'Registrado por: ' + (report.staffAlias || '-')
+        ].join('\n');
+      }
+
+      async function postWebhook(webhookUrl, payload, files) {
+        const validFiles = (files || []).filter(function (f) { return f instanceof File; });
+        let res;
+        if (validFiles.length > 0) {
+          const fd = new FormData();
+          fd.append('payload_json', JSON.stringify(payload));
+          validFiles.forEach(function (f, i) {
+            fd.append('files[' + i + ']', f, f.name);
+          });
+          res = await fetch(webhookUrl, { method: 'POST', body: fd });
+        } else {
+          res = await fetch(webhookUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+        }
+        if (!res.ok) {
+          throw new Error('HTTP ' + res.status);
+        }
+        return true;
+      }
+
+      async function sendReportToWebhook(report, rawFiles) {
+        const active = DataStore.readWebhooksInternal().filter(function (w) {
+          return isValidWebhookUrl(w.url);
+        });
+        if (active.length === 0) {
+          return { sent: false, reason: 'unconfigured', okCount: 0, total: 0 };
+        }
+        const nextTotal = countReportsByPb(report.pb) + 1;
+        const payload = buildDiscordEmbedPayload(report, nextTotal);
+        const results = await Promise.allSettled(active.map(function (w) {
+          return postWebhook(w.url, payload, rawFiles);
+        }));
+        const okCount = results.filter(function (r) { return r.status === 'fulfilled'; }).length;
+        return {
+          sent: okCount > 0,
+          reason: okCount === 0 ? 'error' : (okCount < active.length ? 'partial' : 'ok'),
+          okCount: okCount,
+          total: active.length
+        };
+      }
+
+      function renderEmbedHtml(data, opts) {
+        const options = opts || {};
+        const color = severityColorHex(data.severity);
+        const title = (data.type || 'Aviso') + (data.player ? ' - ' + data.player : '');
+        const desc = data.reason || '-';
+        const timeStr = data.createdAt ? formatDate(data.createdAt) : 'Hoy, ' + new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+        const pbVal = data.pb ? normalizePb(data.pb) : '';
+        const pbValid = pbVal && !validatePbFormat(pbVal);
+        const priorCount = pbValid ? countReportsByPb(pbVal) + (options.previewNew ? 1 : 0) : 0;
+        const evList = Array.isArray(data.evidence) ? data.evidence : [];
+
+        let mediaBlock = '';
+        if (evList.length > 0) {
+          const items = evList.slice(0, MAX_EVIDENCE_FILES).map(function (ev) {
+            const src = ev.previewUrl || ev.dataUrl || '';
+            if (ev.kind === 'video' && isSafeMediaSrc(src)) {
+              return '<div class="discord-embed-media-item"><video src="' + escapeHtml(src) + '" muted playsinline preload="metadata"></video></div>';
+            }
+            if (ev.kind === 'image' && isSafeMediaSrc(src)) {
+              return '<div class="discord-embed-media-item"><img src="' + escapeHtml(src) + '" alt="' + escapeHtml(ev.name || 'Prueba') + '" /></div>';
+            }
+            return '<div class="discord-embed-media-item"><div class="media-placeholder">' + iconSvg(ev.kind === 'video' ? 'video' : 'gallery', 16) + '<span>' + escapeHtml(ev.name || 'Archivo') + '</span></div></div>';
+          }).join('');
+          mediaBlock = '<div class="discord-embed-media' + (evList.length === 1 ? ' single' : '') + '">' + items + '</div>';
+        }
+
+        return [
+          '<div class="discord-msg-head">',
+          '<div class="discord-bot-avatar">' + fmaLogoSvg() + '</div>',
+          '<div class="discord-msg-meta">',
+          '<span class="discord-bot-name">FMA Staff</span>',
+          '<span class="discord-app-tag">APP</span>',
+          '<span class="discord-timestamp">' + escapeHtml(timeStr) + '</span>',
+          '</div>',
+          '</div>',
+          '<div class="discord-embed" style="border-left-color:' + color + ';">',
+          '<div class="discord-embed-main">',
+          '<div class="discord-embed-author">FMA Staff</div>',
+          '<h4 class="discord-embed-title">' + escapeHtml(title) + '</h4>',
+          '<p class="discord-embed-desc">' + escapeHtml(desc) + '</p>',
+          '<div class="discord-embed-fields">',
+          '<div><div class="discord-field-name">Jugador</div><div class="discord-field-val">' + escapeHtml(data.player || '-') + '</div></div>',
+          '<div><div class="discord-field-name">PB</div><div class="discord-field-val">' + (pbVal ? '<button type="button" class="discord-inline-code" data-copy-pb="' + escapeHtml(pbVal) + '" title="Copiar PB">' + escapeHtml(pbVal) + '</button>' : '<span class="discord-inline-code">-</span>') + '</div></div>',
+          '<div><div class="discord-field-name">Servidor</div><div class="discord-field-val">' + escapeHtml(data.server || '-') + '</div></div>',
+          '<div><div class="discord-field-name">Gravedad</div><div class="discord-field-val" style="color:' + color + ';font-weight:600;">' + escapeHtml(data.severity || 'Leve') + '</div></div>',
+          '<div><div class="discord-field-name">Registrado por</div><div class="discord-field-val">' + escapeHtml(data.staffAlias || (state.session ? state.session.alias : '-')) + '</div></div>',
+          '<div><div class="discord-field-name">Reportes PB</div><div class="discord-field-val mono">' + (priorCount || '-') + '</div></div>',
+          '</div>',
+          '</div>',
+          '<div class="discord-embed-thumb">' + fmaLogoSvg() + '</div>',
+          mediaBlock,
+          '<div class="discord-embed-footer">FMA Staff | Registro interno · ' + escapeHtml(timeStr) + '</div>',
+          '</div>'
+        ].join('');
+      }
+
+      /* =====================================================================
+         TOASTS & HELPERS UI
+         ===================================================================== */
+      function showToast(message, kind) {
+        const region = document.getElementById('toast-region');
+        const el = document.createElement('div');
+        el.className = 'toast' + (kind ? ' ' + kind : '');
+        const iconName = kind === 'success' ? 'check' : (kind === 'error' ? 'alert' : 'info');
+        el.innerHTML = iconSvg(iconName, 17) + '<span>' + escapeHtml(message) + '</span>';
+        region.appendChild(el);
+        setTimeout(function () {
+          el.style.opacity = '0';
+          el.style.transform = 'translateY(6px)';
+          el.style.transition = 'opacity 180ms ease, transform 180ms ease';
+          setTimeout(function () { el.remove(); }, 200);
+        }, 3400);
+      }
+
+      function setNotice(elId, message, kind) {
+        const el = document.getElementById(elId);
+        if (!el) return;
+        if (!message) {
+          el.classList.add('hidden');
+          el.innerHTML = '';
+          return;
+        }
+        el.className = 'form-notice ' + (kind || '');
+        const iconName = kind === 'success' ? 'check' : (kind === 'error' || kind === 'warn' ? 'alert' : 'info');
+        el.innerHTML = iconSvg(iconName, 16) + '<span>' + escapeHtml(message) + '</span>';
+      }
+
+      async function copyText(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+          return true;
+        }
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        ta.remove();
+        return ok;
+      }
+
+      function countReportsByPb(rawPb) {
+        const norm = normalizePb(rawPb);
+        if (!norm) return 0;
+        return state.reports.filter(function (r) { return normalizePb(r.pb) === norm; }).length;
+      }
+
+      function getReportsByPb(rawPb) {
+        const norm = normalizePb(rawPb);
+        if (!norm) return [];
+        return state.reports.filter(function (r) { return normalizePb(r.pb) === norm; })
+          .sort(function (a, b) { return new Date(b.createdAt) - new Date(a.createdAt); });
+      }
+
+      /* =====================================================================
+         NAVEGACION Y CONTROL ESTRICTO DE ROL
+         ===================================================================== */
+      function buildNavItems() {
+        const items = [
+          { id: 'new', label: 'Nueva Sanción', icon: 'plus' },
+          { id: 'history', label: 'Historial', icon: 'history', count: state.reports.length },
+          { id: 'players', label: 'Jugadores', icon: 'users' },
+          { id: 'drafts', label: 'Pendientes', icon: 'inbox', count: state.drafts.length }
+        ];
+        // SOLO ADMIN (role owner) ve y abre Conexion Discord
+        if (isOwner()) {
+          items.push({ id: 'discord', label: 'Conexión Discord', icon: 'link', ownerOnly: true });
+        }
+        return items;
+      }
+
+      function renderNav() {
+        const items = buildNavItems();
+        const html = items.map(function (it) {
+          const cls = 'nav-btn' + (state.activeTab === it.id ? ' active' : '') + (it.ownerOnly ? ' owner-nav' : '');
+          const countHtml = (typeof it.count === 'number' && it.count > 0) ? '<span class="nav-count">' + it.count + '</span>' : '';
+          return '<button type="button" class="' + cls + '" data-tab="' + it.id + '">' + iconSvg(it.icon, 16) + '<span>' + escapeHtml(it.label) + '</span>' + countHtml + '</button>';
+        }).join('');
+
+        const desktopNav = document.getElementById('desktop-nav');
+        const mobileNav = document.getElementById('mobile-nav');
+        desktopNav.innerHTML = html;
+        mobileNav.innerHTML = html;
+
+        [desktopNav, mobileNav].forEach(function (nav) {
+          nav.querySelectorAll('[data-tab]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              switchTab(btn.getAttribute('data-tab'));
+            });
+          });
+        });
+      }
+
+      function switchTab(tabId) {
+        if (tabId === 'discord' && !isOwner()) tabId = 'new';
+        state.activeTab = tabId;
+        state.confirmDeleteReportId = null;
+        state.confirmDeleteDraftId = null;
+
+        document.querySelectorAll('.view-section').forEach(function (sec) {
+          sec.classList.add('hidden');
+        });
+        const target = document.getElementById('view-' + tabId);
+        if (target) target.classList.remove('hidden');
+
+        renderNav();
+
+        if (tabId === 'new') {
+          renderNewSummary();
+          updatePbInspection();
+          renderEvidenceGrid();
+          renderLiveEmbed();
+        } else if (tabId === 'history') {
+          renderHistoryView();
+        } else if (tabId === 'players') {
+          renderPlayersView();
+        } else if (tabId === 'drafts') {
+          renderDraftsView();
+        } else if (tabId === 'discord' && isOwner()) {
+          renderOwnerDiscordPanel();
+        }
+      }
+
+      /* =====================================================================
+         VISTA: NUEVA SANCION
+         ===================================================================== */
+      function getFormData() {
+        return {
+          player: document.getElementById('inp-player').value.trim(),
+          pb: normalizePb(document.getElementById('inp-pb').value),
+          server: document.getElementById('inp-server').value.trim(),
+          type: document.getElementById('inp-type').value,
+          severity: state.severity,
+          reason: document.getElementById('inp-reason').value.trim(),
+          evidence: state.evidenceItems.slice(0, MAX_EVIDENCE_FILES),
+          notes: document.getElementById('inp-notes').value.trim(),
+          staffAlias: state.session ? state.session.alias : ''
+        };
+      }
+
+      function serializeEvidenceForStorage(items) {
+        return (items || []).slice(0, MAX_EVIDENCE_FILES).map(function (ev) {
+          return {
+            id: ev.id || uid('ev'),
+            name: ev.name || 'archivo',
+            kind: ev.kind === 'video' ? 'video' : 'image',
+            mime: ev.mime || '',
+            dataUrl: ev.kind === 'image' ? (ev.dataUrl || '') : ''
+          };
+        });
+      }
+
+      function renderNewSummary() {
+        const uniquePbs = new Set(state.reports.map(function (r) { return normalizePb(r.pb); }).filter(Boolean)).size;
+        document.getElementById('new-summary-strip').innerHTML =
+          '<span class="summary-item"><strong>' + state.reports.length + '</strong>reportes</span>' +
+          '<span class="summary-item"><strong>' + uniquePbs + '</strong>PB</span>' +
+          '<span class="summary-item"><strong>' + state.drafts.length + '</strong>pendientes</span>';
+      }
+
+      function updatePbInspection() {
+        const inp = document.getElementById('inp-pb');
+        const raw = inp.value;
+        const norm = normalizePb(raw);
+        const infoEl = document.getElementById('pb-norm-info');
+        const invalidEl = document.getElementById('pb-invalid-alert');
+        const alertEl = document.getElementById('pb-dup-alert');
+
+        if (!raw.trim()) {
+          inp.classList.remove('invalid');
+          inp.removeAttribute('aria-invalid');
+          infoEl.textContent = '';
+          invalidEl.classList.add('hidden');
+          invalidEl.innerHTML = '';
+          alertEl.classList.add('hidden');
+          alertEl.innerHTML = '';
+          return;
+        }
+
+        const pbErr = validatePbFormat(norm);
+        if (pbErr) {
+          inp.classList.add('invalid');
+          inp.setAttribute('aria-invalid', 'true');
+          infoEl.textContent = '';
+          invalidEl.classList.remove('hidden');
+          invalidEl.innerHTML = iconSvg('alert', 15) + '<span>' + escapeHtml(pbErr) + '</span>';
+          alertEl.classList.add('hidden');
+          alertEl.innerHTML = '';
+          return;
+        }
+
+        inp.classList.remove('invalid');
+        inp.removeAttribute('aria-invalid');
+        invalidEl.classList.add('hidden');
+        invalidEl.innerHTML = '';
+        infoEl.innerHTML = '<button type="button" class="pb-copy-btn" data-copy-pb="' + escapeHtml(norm) + '">' + escapeHtml(norm) + iconSvg('copy', 12) + '</button>';
+
+        const prev = getReportsByPb(norm);
+        if (prev.length > 0) {
+          const latest = prev[0];
+          const isCrit = prev.some(function (r) { return r.severity === 'Grave'; }) || prev.length >= 3;
+          alertEl.className = 'pb-alert' + (isCrit ? ' critical' : '');
+          alertEl.innerHTML =
+            '<span class="pb-alert-text">' +
+            iconSvg('alert', 16) +
+            '<span>Este PB ya tiene <strong>' + prev.length + '</strong> ' + (prev.length === 1 ? 'reporte previo' : 'reportes previos') + '. Última gravedad: <strong>' + escapeHtml(latest.severity) + '</strong> (' + escapeHtml(latest.staffAlias) + ').</span>' +
+            '</span>' +
+            '<button type="button" class="pb-alert-link" id="open-dup-pb-btn">Ver detalle</button>';
+          alertEl.querySelector('#open-dup-pb-btn').addEventListener('click', function () {
+            openPbModal(norm);
+          });
+        } else {
+          alertEl.classList.add('hidden');
+          alertEl.innerHTML = '';
+        }
+      }
+
+      function renderLiveEmbed() {
+        document.getElementById('live-embed-preview').innerHTML = renderEmbedHtml(getFormData(), { previewNew: true });
+      }
+
+      function syncReasonChips() {
+        const val = document.getElementById('inp-reason').value.toLowerCase();
+        document.querySelectorAll('#reason-chips .chip-btn').forEach(function (btn) {
+          const tag = btn.getAttribute('data-tag').toLowerCase();
+          btn.classList.toggle('active', val.indexOf(tag) !== -1);
+        });
+      }
+
+      function setSeverity(sev) {
+        state.severity = sev;
+        document.querySelectorAll('.seg-btn[data-severity]').forEach(function (btn) {
+          const active = btn.getAttribute('data-severity') === sev;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-checked', active ? 'true' : 'false');
+        });
+        renderLiveEmbed();
+      }
+
+      function resetSanctionForm() {
+        document.getElementById('sanction-form').reset();
+        clearEvidenceItems();
+        state.editingDraftId = null;
+        document.getElementById('editing-draft-bar').classList.add('hidden');
+        document.getElementById('btn-send-sanction').textContent = 'Enviar';
+        setSeverity('Leve');
+        syncReasonChips();
+        renderEvidenceGrid();
+        updatePbInspection();
+        renderLiveEmbed();
+      }
+
+      function loadIntoForm(item, asDraftEdit) {
+        clearEvidenceItems();
+        document.getElementById('inp-player').value = item.player || '';
+        document.getElementById('inp-pb').value = item.pb ? normalizePb(item.pb) : '';
+        const serverSel = document.getElementById('inp-server');
+        const desiredServer = String(item.server || '').trim();
+        if (desiredServer) {
+          const match = Array.from(serverSel.options).find(function (opt) {
+            return opt.value.toLowerCase() === desiredServer.toLowerCase();
+          });
+          serverSel.value = match ? match.value : '';
+        } else {
+          serverSel.value = '';
+        }
+        document.getElementById('inp-type').value = item.type || 'Aviso';
+        document.getElementById('inp-reason').value = item.reason || '';
+        document.getElementById('inp-notes').value = item.notes || '';
+        if (Array.isArray(item.evidence)) {
+          state.evidenceItems = item.evidence.slice(0, MAX_EVIDENCE_FILES).map(function (ev) {
+            return {
+              id: ev.id || uid('ev'),
+              name: ev.name || 'archivo',
+              kind: ev.kind === 'video' ? 'video' : 'image',
+              mime: ev.mime || '',
+              previewUrl: ev.dataUrl || '',
+              dataUrl: ev.dataUrl || '',
+              file: null
+            };
+          });
+        }
+        setSeverity(item.severity || 'Leve');
+        if (asDraftEdit && item.id) {
+          state.editingDraftId = item.id;
+          document.getElementById('editing-draft-bar').classList.remove('hidden');
+          document.getElementById('btn-send-sanction').textContent = 'Enviar borrador';
+        } else {
+          state.editingDraftId = null;
+          document.getElementById('editing-draft-bar').classList.add('hidden');
+          document.getElementById('btn-send-sanction').textContent = 'Enviar';
+        }
+        syncReasonChips();
+        switchTab('new');
+      }
+
+      function validateSanctionData(data) {
+        if (!data.player) return 'Ingresa el nombre del jugador.';
+        const pbErr = validatePbFormat(data.pb);
+        if (pbErr) return pbErr;
+        if (!data.server) return 'Ingresa o selecciona un servidor.';
+        if (!data.reason) return 'Escribe el motivo de la sanción.';
+        return '';
+      }
+
+      /* =====================================================================
+         VISTA: HISTORIAL + EXPORTAR/IMPORTAR JSON
+         ===================================================================== */
+      function populateServerFilter() {
+        const sel = document.getElementById('hist-filter-server');
+        const current = sel.value;
+        const servers = Array.from(new Set(FMA_SERVERS.concat(state.reports.map(function (r) { return r.server; }).filter(Boolean))));
+        sel.innerHTML = '<option value="">Todos los servidores</option>' +
+          servers.map(function (s) { return '<option value="' + escapeHtml(s) + '">' + escapeHtml(s) + '</option>'; }).join('');
+        sel.value = current;
+      }
+
+      function renderHistoryView() {
+        populateServerFilter();
+        const q = document.getElementById('hist-search').value.trim().toLowerCase();
+        const sev = document.getElementById('hist-filter-sev').value;
+        const type = document.getElementById('hist-filter-type').value;
+        const server = document.getElementById('hist-filter-server').value;
+
+        const filtered = state.reports.filter(function (r) {
+          if (sev && r.severity !== sev) return false;
+          if (type && r.type !== type) return false;
+          if (server && r.server !== server) return false;
+          if (q) {
+            const hay = [r.player, r.pb, r.server, r.type, r.severity, r.reason, r.staffAlias, r.notes].join(' ').toLowerCase();
+            if (hay.indexOf(q) === -1) return false;
+          }
+          return true;
+        });
+
+        document.getElementById('history-summary').innerHTML =
+          '<span class="summary-item"><strong>' + filtered.length + '</strong>mostrados</span>' +
+          '<span class="summary-item"><strong>' + state.reports.length + '</strong>total equipo</span>';
+
+        const wrap = document.getElementById('history-table-wrap');
+        if (filtered.length === 0) {
+          wrap.innerHTML =
+            '<div class="empty-state">' +
+            iconSvg('history', 34) +
+            '<h3>Sin reportes</h3>' +
+            (state.reports.length === 0 ? '<button type="button" class="btn btn-primary btn-sm" id="empty-go-new" style="margin-top:10px;">Nueva sanción</button>' : '') +
+            '</div>';
+          const goBtn = wrap.querySelector('#empty-go-new');
+          if (goBtn) goBtn.addEventListener('click', function () { switchTab('new'); });
+          return;
+        }
+
+        const rowsHtml = filtered.map(function (r) {
+          return (
+            '<tr class="clickable" data-report-id="' + escapeHtml(r.id) + '">' +
+            '<td data-label="Fecha" class="mono" style="white-space:nowrap;">' + escapeHtml(formatDate(r.createdAt)) + '</td>' +
+            '<td data-label="Jugador"><div class="td-stack"><span class="td-strong">' + escapeHtml(r.player) + '</span><div class="row-meta"><button type="button" class="pb-copy-btn" data-copy-pb="' + escapeHtml(normalizePb(r.pb)) + '">' + escapeHtml(normalizePb(r.pb)) + iconSvg('copy', 12) + '</button></div></div></td>' +
+            '<td data-label="Servidor">' + escapeHtml(r.server) + '</td>' +
+            '<td data-label="Tipo">' + escapeHtml(r.type) + '</td>' +
+            '<td data-label="Gravedad"><span class="sev-text ' + escapeHtml(r.severity) + '">' + escapeHtml(r.severity) + '</span></td>' +
+            '<td data-label="Autor">' + escapeHtml(r.staffAlias) + '</td>' +
+            '<td data-label="Acción" style="text-align:right;white-space:nowrap;"><button type="button" class="btn btn-ghost btn-sm">Ver</button></td>' +
+            '</tr>'
+          );
+        }).join('');
+
+        wrap.innerHTML =
+          '<table class="resp-table">' +
+          '<thead><tr><th>Fecha</th><th>Jugador / PB</th><th>Servidor</th><th>Tipo</th><th>Gravedad</th><th>Autor</th><th style="text-align:right;">Acción</th></tr></thead>' +
+          '<tbody>' + rowsHtml + '</tbody>' +
+          '</table>';
+
+        wrap.querySelectorAll('[data-report-id]').forEach(function (tr) {
+          tr.addEventListener('click', function () {
+            openReportModal(tr.getAttribute('data-report-id'));
+          });
+        });
+      }
+
+      function exportDatabaseJson() {
+        const payload = {
+          app: 'FMA Staff',
+          exportedAt: new Date().toISOString(),
+          reports: state.reports,
+          drafts: state.drafts
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'fma-staff-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        showToast('Respaldo JSON exportado.', 'success');
+      }
+
+      async function importDatabaseJson(file) {
+        if (!file) return;
+        try {
+          const text = await file.text();
+          const parsed = JSON.parse(text);
+          if (!parsed || (!Array.isArray(parsed.reports) && !Array.isArray(parsed.drafts))) {
+            throw new Error('Formato JSON inválido.');
+          }
+          if (Array.isArray(parsed.reports)) {
+            const byId = new Map(state.reports.map(function (r) { return [r.id, r]; }));
+            parsed.reports.forEach(function (raw) {
+              const r = normalizeStoredReport(raw);
+              byId.set(r.id, r);
+            });
+            state.reports = Array.from(byId.values()).sort(function (a, b) { return new Date(b.createdAt) - new Date(a.createdAt); });
+            writeJson(STORAGE_KEYS.reports, state.reports);
+          }
+          if (Array.isArray(parsed.drafts)) {
+            const byId = new Map(state.drafts.map(function (d) { return [d.id, d]; }));
+            parsed.drafts.forEach(function (raw) {
+              const d = normalizeStoredDraft(raw);
+              byId.set(d.id, d);
+            });
+            state.drafts = Array.from(byId.values()).sort(function (a, b) { return new Date(b.updatedAt) - new Date(a.updatedAt); });
+            writeJson(STORAGE_KEYS.drafts, state.drafts);
+          }
+          renderNav();
+          renderHistoryView();
+          showToast('Datos importados correctamente.', 'success');
+        } catch (err) {
+          showToast('No se pudo importar el JSON: ' + err.message, 'error');
+        }
+      }
+
+      function openReportModal(id) {
+        const r = state.reports.find(function (x) { return x.id === id; });
+        if (!r) return;
+        state.confirmDeleteReportId = null;
+        document.getElementById('report-modal-title').textContent = r.player + ' · ' + normalizePb(r.pb);
+        document.getElementById('report-modal-sub').textContent = 'Registrado por ' + r.staffAlias + ' · ' + formatDate(r.createdAt) + (r.discordSent ? ' · Enviado a Discord' : ' · Guardado en base local');
+
+        const canDelete = isOwner() || (state.session && r.staffAlias === state.session.alias);
+        const body = document.getElementById('report-modal-body');
+
+        function paintModal() {
+          const delHtml = canDelete ? (
+            state.confirmDeleteReportId === r.id
+              ? '<div class="confirm-inline"><button type="button" class="btn btn-danger btn-sm" id="modal-confirm-del">Confirmar eliminación</button><button type="button" class="btn btn-ghost btn-sm" id="modal-cancel-del">Cancelar</button></div>'
+              : '<button type="button" class="btn btn-danger btn-sm" id="modal-ask-del">' + iconSvg('trash', 15) + '<span>Eliminar</span></button>'
+          ) : '';
+
+          body.innerHTML =
+            '<div class="modal-kv">' +
+            '<div><div class="kv-label">PB</div><div class="kv-value"><button type="button" class="pb-copy-btn" data-copy-pb="' + escapeHtml(normalizePb(r.pb)) + '">' + escapeHtml(normalizePb(r.pb)) + iconSvg('copy', 12) + '</button></div></div>' +
+            '<div><div class="kv-label">Servidor</div><div class="kv-value">' + escapeHtml(r.server) + '</div></div>' +
+            '<div><div class="kv-label">Gravedad</div><div class="kv-value sev-text ' + escapeHtml(r.severity) + '">' + escapeHtml(r.severity) + '</div></div>' +
+            '<div><div class="kv-label">Autor</div><div class="kv-value">' + escapeHtml(r.staffAlias) + '</div></div>' +
+            '</div>' +
+            '<div class="discord-stage" style="margin-bottom:16px;">' + renderEmbedHtml(r, { previewNew: false }) + '</div>' +
+            (r.notes ? '<div class="field"><div class="field-label">Notas internas</div><div class="dossier-item-notes">' + escapeHtml(r.notes) + '</div></div>' : '') +
+            '<div class="form-actions" style="justify-content:space-between;">' +
+            '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+            '<button type="button" class="btn btn-secondary btn-sm" id="modal-open-pb">Ver todos los reportes del PB</button>' +
+            '<button type="button" class="btn btn-ghost btn-sm" id="modal-copy-rep">' + iconSvg('copy', 15) + '<span>Copiar mensaje</span></button>' +
+            '</div>' +
+            delHtml +
+            '</div>';
+
+          body.querySelector('#modal-open-pb').addEventListener('click', function () {
+            document.getElementById('report-modal').classList.add('hidden');
+            openPbModal(r.pb);
+          });
+          body.querySelector('#modal-copy-rep').addEventListener('click', async function () {
+            await copyText(buildPlainTextMessage(r));
+            showToast('Mensaje copiado.', 'success');
+          });
+          const askDel = body.querySelector('#modal-ask-del');
+          if (askDel) askDel.addEventListener('click', function () { state.confirmDeleteReportId = r.id; paintModal(); });
+          const cancelDel = body.querySelector('#modal-cancel-del');
+          if (cancelDel) cancelDel.addEventListener('click', function () { state.confirmDeleteReportId = null; paintModal(); });
+          const confirmDel = body.querySelector('#modal-confirm-del');
+          if (confirmDel) {
+            confirmDel.addEventListener('click', async function () {
+              try {
+                await DataStore.deleteReport(r.id);
+                document.getElementById('report-modal').classList.add('hidden');
+                showToast('Reporte eliminado.', 'success');
+                renderNav();
+                if (state.activeTab === 'history') renderHistoryView();
+                if (state.activeTab === 'players') renderPlayersView();
+              } catch (err) {
+                showToast(err.message, 'error');
+              }
+            });
+          }
+        }
+
+        paintModal();
+        document.getElementById('report-modal').classList.remove('hidden');
+      }
+
+      /* =====================================================================
+         VISTA: JUGADORES AGRUPADOS POR PB
+         ===================================================================== */
+      function renderPlayersView() {
+        const q = document.getElementById('players-search').value.trim().toLowerCase();
+        const sortBy = document.getElementById('players-sort').value;
+        const map = new Map();
+
+        state.reports.forEach(function (r) {
+          const norm = normalizePb(r.pb);
+          if (!norm) return;
+          if (!map.has(norm)) {
+            map.set(norm, {
+              pb: norm,
+              player: r.player,
+              count: 0,
+              lastAt: r.createdAt,
+              lastAlias: r.staffAlias,
+              lastSeverity: r.severity
+            });
+          }
+          const entry = map.get(norm);
+          entry.count += 1;
+          if (new Date(r.createdAt) >= new Date(entry.lastAt)) {
+            entry.lastAt = r.createdAt;
+            entry.player = r.player;
+            entry.lastAlias = r.staffAlias;
+            entry.lastSeverity = r.severity;
+          }
+        });
+
+        let list = Array.from(map.values());
+        if (q) {
+          list = list.filter(function (p) {
+            return p.pb.indexOf(q) !== -1 || p.player.toLowerCase().indexOf(q) !== -1 || p.lastAlias.toLowerCase().indexOf(q) !== -1;
+          });
+        }
+
+        list.sort(function (a, b) {
+          if (sortBy === 'recent') return new Date(b.lastAt) - new Date(a.lastAt);
+          if (b.count !== a.count) return b.count - a.count;
+          return new Date(b.lastAt) - new Date(a.lastAt);
+        });
+
+        const repeatCount = Array.from(map.values()).filter(function (p) { return p.count > 1; }).length;
+        document.getElementById('players-summary').innerHTML =
+          '<span class="summary-item"><strong>' + map.size + '</strong>PB únicos</span>' +
+          '<span class="summary-item"><strong>' + repeatCount + '</strong>reincidentes</span>';
+
+        const wrap = document.getElementById('players-table-wrap');
+        if (list.length === 0) {
+          wrap.innerHTML =
+            '<div class="empty-state">' +
+            iconSvg('users', 34) +
+            '<h3>Sin jugadores</h3>' +
+            '</div>';
+          return;
+        }
+
+        const rows = list.map(function (p) {
+          return (
+            '<tr class="clickable" data-pb="' + escapeHtml(p.pb) + '">' +
+            '<td data-label="PB"><button type="button" class="pb-copy-btn" data-copy-pb="' + escapeHtml(p.pb) + '">' + escapeHtml(p.pb) + iconSvg('copy', 12) + '</button></td>' +
+            '<td data-label="Último nombre" class="td-strong">' + escapeHtml(p.player) + '</td>' +
+            '<td data-label="Reportes" class="td-num">' + p.count + '</td>' +
+            '<td data-label="Último alias">' + escapeHtml(p.lastAlias) + '</td>' +
+            '<td data-label="Última gravedad"><span class="sev-text ' + escapeHtml(p.lastSeverity) + '">' + escapeHtml(p.lastSeverity) + '</span></td>' +
+            '<td data-label="Última fecha" class="mono" style="white-space:nowrap;">' + escapeHtml(formatDate(p.lastAt)) + '</td>' +
+            '</tr>'
+          );
+        }).join('');
+
+        wrap.innerHTML =
+          '<table class="resp-table">' +
+          '<thead><tr><th>PB</th><th>Último nombre</th><th style="text-align:right;">Total reportes</th><th>Último alias</th><th>Última gravedad</th><th>Última fecha</th></tr></thead>' +
+          '<tbody>' + rows + '</tbody>' +
+          '</table>';
+
+        wrap.querySelectorAll('[data-pb]').forEach(function (tr) {
+          tr.addEventListener('click', function () {
+            openPbModal(tr.getAttribute('data-pb'));
+          });
+        });
+      }
+
+      function openPbModal(rawPb) {
+        const norm = normalizePb(rawPb);
+        const list = getReportsByPb(norm);
+        if (list.length === 0) return;
+
+        document.getElementById('pb-modal-title').innerHTML = '<button type="button" class="pb-copy-btn" style="font-size:17px;padding:4px 10px;" data-copy-pb="' + escapeHtml(norm) + '">' + escapeHtml(norm) + iconSvg('copy', 15) + '</button>';
+        document.getElementById('pb-modal-sub').textContent = list.length + (list.length === 1 ? ' reporte acumulado en el equipo' : ' reportes acumulados en el equipo') + ' · Último nombre: ' + list[0].player;
+
+        const body = document.getElementById('pb-modal-body');
+        const itemsHtml = list.map(function (r) {
+          const evCount = (r.evidence || []).length;
+          return (
+            '<div class="dossier-item">' +
+            '<div class="dossier-item-head">' +
+            '<div><span class="td-strong">' + escapeHtml(r.type) + '</span> · <span class="sev-text ' + escapeHtml(r.severity) + '">' + escapeHtml(r.severity) + '</span> · <span>' + escapeHtml(r.server) + '</span></div>' +
+            '<div class="row-meta mono">' + escapeHtml(formatDate(r.createdAt)) + ' · ' + escapeHtml(r.staffAlias) + (evCount > 0 ? ' · ' + evCount + ' prueba(s)' : '') + '</div>' +
+            '</div>' +
+            '<p class="dossier-item-reason">' + escapeHtml(r.reason) + '</p>' +
+            (r.notes ? '<div class="dossier-item-notes">Notas: ' + escapeHtml(r.notes) + '</div>' : '') +
+            '</div>'
+          );
+        }).join('');
+
+        body.innerHTML =
+          '<div class="dossier-list">' + itemsHtml + '</div>' +
+          '<div class="form-actions" style="justify-content:space-between;">' +
+          '<button type="button" class="btn btn-primary btn-sm" id="pb-new-sanction-btn">' + iconSvg('plus', 15) + '<span>Nueva sanción para este PB</span></button>' +
+          '<button type="button" class="btn btn-ghost btn-sm" id="pb-close-inline">Cerrar</button>' +
+          '</div>';
+
+        body.querySelector('#pb-new-sanction-btn').addEventListener('click', function () {
+          document.getElementById('pb-modal').classList.add('hidden');
+          loadIntoForm({ player: list[0].player, pb: norm, server: list[0].server, type: 'Aviso', severity: 'Leve', reason: '', evidence: [], notes: '' }, false);
+        });
+        body.querySelector('#pb-close-inline').addEventListener('click', function () {
+          document.getElementById('pb-modal').classList.add('hidden');
+        });
+        document.getElementById('pb-modal').classList.remove('hidden');
+      }
+
+      /* =====================================================================
+         VISTA: PENDIENTES
+         ===================================================================== */
+      function renderDraftsView() {
+        document.getElementById('drafts-summary').innerHTML =
+          '<span class="summary-item"><strong>' + state.drafts.length + '</strong>borradores</span>';
+
+        const wrap = document.getElementById('drafts-list-wrap');
+        if (state.drafts.length === 0) {
+          wrap.innerHTML =
+            '<div class="empty-state">' +
+            iconSvg('inbox', 34) +
+            '<h3>Sin pendientes</h3>' +
+            '<button type="button" class="btn btn-primary btn-sm" id="drafts-go-new" style="margin-top:10px;">Nueva sanción</button>' +
+            '</div>';
+          wrap.querySelector('#drafts-go-new').addEventListener('click', function () { switchTab('new'); });
+          return;
+        }
+
+        const html = state.drafts.map(function (d) {
+          const normPb = d.pb ? normalizePb(d.pb) : '';
+          const pbErr = normPb ? validatePbFormat(normPb) : '';
+          const prevCount = normPb && !pbErr ? countReportsByPb(normPb) : 0;
+          const evCount = (d.evidence || []).length;
+          const isConfirming = state.confirmDeleteDraftId === d.id;
+          return (
+            '<div class="draft-item">' +
+            '<div class="draft-body">' +
+            '<h3 class="draft-title"><span>' + escapeHtml(d.player || 'Sin nombre') + '</span>' + (normPb ? '<button type="button" class="pb-copy-btn" data-copy-pb="' + escapeHtml(normPb) + '">' + escapeHtml(normPb) + iconSvg('copy', 12) + '</button>' : '<span class="pb-code">Sin PB</span>') + '</h3>' +
+            '<div class="draft-meta">' +
+            '<span>' + escapeHtml(d.type || 'Aviso') + '</span>' +
+            '<span>·</span>' +
+            '<span class="sev-text ' + escapeHtml(d.severity || 'Leve') + '">' + escapeHtml(d.severity || 'Leve') + '</span>' +
+            '<span>·</span>' +
+            '<span>' + escapeHtml(d.server || 'Sin servidor') + '</span>' +
+            '<span>·</span>' +
+            '<span>' + escapeHtml(d.staffAlias || '-') + '</span>' +
+            '<span>·</span>' +
+            '<span class="mono">' + escapeHtml(formatDate(d.updatedAt)) + '</span>' +
+            (evCount > 0 ? '<span>·</span><span>' + evCount + ' prueba(s)</span>' : '') +
+            (prevCount > 0 ? '<span>·</span><span class="sev-text Media">' + prevCount + ' previo(s)</span>' : '') +
+            (pbErr ? '<span>·</span><span class="sev-text Grave">PB inválido</span>' : '') +
+            '</div>' +
+            '<p class="draft-reason">' + escapeHtml(d.reason || 'Sin motivo escrito todavía.') + '</p>' +
+            '</div>' +
+            '<div class="draft-actions">' +
+            '<button type="button" class="btn btn-primary btn-sm" data-draft-send="' + escapeHtml(d.id) + '">' + iconSvg('send', 14) + '<span>Enviar</span></button>' +
+            '<button type="button" class="btn btn-secondary btn-sm" data-draft-edit="' + escapeHtml(d.id) + '">' + iconSvg('edit', 14) + '<span>Editar</span></button>' +
+            '<button type="button" class="btn btn-ghost btn-sm" data-draft-copy="' + escapeHtml(d.id) + '">' + iconSvg('copy', 14) + '<span>Copiar</span></button>' +
+            (isConfirming
+              ? '<button type="button" class="btn btn-danger btn-sm" data-draft-del-confirm="' + escapeHtml(d.id) + '">Confirmar</button><button type="button" class="btn btn-ghost btn-sm" data-draft-del-cancel="1">No</button>'
+              : '<button type="button" class="btn btn-ghost btn-sm" data-draft-del="' + escapeHtml(d.id) + '">' + iconSvg('trash', 14) + '<span>Eliminar</span></button>'
+            ) +
+            '</div>' +
+            '</div>'
+          );
+        }).join('');
+
+        wrap.innerHTML = '<div class="draft-list">' + html + '</div>';
+
+        wrap.querySelectorAll('[data-draft-edit]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const d = state.drafts.find(function (x) { return x.id === btn.getAttribute('data-draft-edit'); });
+            if (d) loadIntoForm(d, true);
+          });
+        });
+
+        wrap.querySelectorAll('[data-draft-copy]').forEach(function (btn) {
+          btn.addEventListener('click', async function () {
+            const d = state.drafts.find(function (x) { return x.id === btn.getAttribute('data-draft-copy'); });
+            if (d) {
+              await copyText(buildPlainTextMessage(d));
+              showToast('Borrador copiado.', 'success');
+            }
+          });
+        });
+
+        wrap.querySelectorAll('[data-draft-send]').forEach(function (btn) {
+          btn.addEventListener('click', async function () {
+            const d = state.drafts.find(function (x) { return x.id === btn.getAttribute('data-draft-send'); });
+            if (!d) return;
+            const err = validateSanctionData({
+              player: d.player,
+              pb: normalizePb(d.pb),
+              server: d.server,
+              reason: d.reason
+            });
+            if (err) {
+              showToast(err + ' Ábrelo con Editar.', 'error');
+              return;
+            }
+            btn.disabled = true;
+            try {
+              const report = {
+                id: uid('rep'),
+                player: d.player,
+                pb: normalizePb(d.pb),
+                server: d.server,
+                type: d.type,
+                severity: d.severity,
+                reason: d.reason,
+                evidence: serializeEvidenceForStorage(d.evidence),
+                notes: d.notes || '',
+                staffAlias: state.session.alias,
+                createdAt: new Date().toISOString(),
+                discordSent: false
+              };
+              const res = await sendReportToWebhook(report, []);
+              report.discordSent = res.sent;
+              await DataStore.addReport(report);
+              await DataStore.deleteDraft(d.id);
+              renderNav();
+              renderDraftsView();
+              if (res.sent && res.reason === 'ok') showToast('Enviado (' + res.okCount + '/' + res.total + ').', 'success');
+              else if (res.reason === 'partial') showToast('Enviado a ' + res.okCount + '/' + res.total + ' webhooks.', 'info');
+              else if (res.reason === 'unconfigured') showToast('Guardado en Historial.', 'info');
+              else showToast('Error al enviar a webhooks.', 'error');
+            } finally {
+              btn.disabled = false;
+            }
+          });
+        });
+
+        wrap.querySelectorAll('[data-draft-del]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            state.confirmDeleteDraftId = btn.getAttribute('data-draft-del');
+            renderDraftsView();
+          });
+        });
+        wrap.querySelectorAll('[data-draft-del-cancel]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            state.confirmDeleteDraftId = null;
+            renderDraftsView();
+          });
+        });
+        wrap.querySelectorAll('[data-draft-del-confirm]').forEach(function (btn) {
+          btn.addEventListener('click', async function () {
+            await DataStore.deleteDraft(btn.getAttribute('data-draft-del-confirm'));
+            state.confirmDeleteDraftId = null;
+            renderNav();
+            renderDraftsView();
+            showToast('Borrador eliminado.', 'success');
+          });
+        });
+      }
+
+      /* =====================================================================
+         MENU EXCLUSIVO "CONEXION DISCORD" (SOLO owner / ADMIN) — 5 WEBHOOKS
+         ===================================================================== */
+      function renderOwnerDiscordPanel() {
+        const container = document.getElementById('view-discord');
+        if (!isOwner()) {
+          container.innerHTML = '';
+          container.classList.add('hidden');
+          return;
+        }
+
+        const slots = DataStore.readWebhooksInternal();
+        const connectedCount = slots.filter(function (w) { return isValidWebhookUrl(w.url); }).length;
+        const anyConnected = connectedCount > 0;
+
+        const slotsHtml = slots.map(function (w, idx) {
+          const isOn = isValidWebhookUrl(w.url);
+          return (
+            '<div class="webhook-slot' + (isOn ? ' active' : '') + '" data-slot-index="' + idx + '">' +
+            '<div class="webhook-slot-head">' +
+            '<input type="text" class="webhook-slot-name" data-wh-name="' + idx + '" maxlength="32" value="' + escapeHtml(w.name) + '" placeholder="Webhook ' + (idx + 1) + '" aria-label="Nombre Webhook ' + (idx + 1) + '" />' +
+            '<span class="webhook-slot-state' + (isOn ? ' on' : '') + '">' + (isOn ? 'Conectado' : 'Desconectado') + '</span>' +
+            '</div>' +
+            '<div class="webhook-slot-row">' +
+            '<div class="input-with-action webhook-slot-url">' +
+            '<input type="password" class="input mono" data-wh-url="' + idx + '" autocomplete="off" spellcheck="false" placeholder="https://discord.com/api/webhooks/..." value="' + escapeHtml(w.url) + '" aria-label="URL Webhook ' + (idx + 1) + '" />' +
+            '<button type="button" class="input-action-btn" data-wh-eye="' + idx + '" aria-label="Mostrar u ocultar URL">' + iconSvg('eye', 16) + '</button>' +
+            '</div>' +
+            '<div class="webhook-slot-btns">' +
+            '<button type="button" class="btn btn-secondary btn-sm" data-wh-test="' + idx + '">Probar</button>' +
+            '<button type="button" class="btn btn-ghost btn-sm" data-wh-clear="' + idx + '">Limpiar</button>' +
+            '</div>' +
+            '</div>' +
+            '</div>'
+          );
+        }).join('');
+
+        container.innerHTML =
+          '<div class="view-header">' +
+          '<h2 class="view-title">Conexión Discord</h2>' +
+          '</div>' +
+
+          '<div class="panel discord-owner-wrap">' +
+          '<div id="discord-status-box" class="conn-status ' + (anyConnected ? 'connected' : 'disconnected') + '">' +
+          '<span class="conn-status-main">' + iconSvg(anyConnected ? 'check' : 'link', 18) + '<span>' + (anyConnected ? 'Conectado' : 'Desconectado') + '</span></span>' +
+          '<span class="mono">' + connectedCount + '/' + WEBHOOK_SLOTS + '</span>' +
+          '</div>' +
+
+          '<div id="discord-feedback" class="form-notice hidden" role="status"></div>' +
+
+          '<form id="discord-webhook-form" novalidate>' +
+          '<div class="webhook-list">' + slotsHtml + '</div>' +
+          '<div class="form-actions" style="margin-top:18px;padding-top:16px;">' +
+          '<button type="submit" class="btn btn-primary" id="btn-save-webhook">Guardar</button>' +
+          '<button type="button" class="btn btn-secondary" id="btn-test-all">Probar todos</button>' +
+          '</div>' +
+          '</form>' +
+          '</div>';
+
+        function collectSlots() {
+          const out = [];
+          for (let i = 0; i < WEBHOOK_SLOTS; i++) {
+            const nameEl = container.querySelector('[data-wh-name="' + i + '"]');
+            const urlEl = container.querySelector('[data-wh-url="' + i + '"]');
+            out.push({
+              name: nameEl ? nameEl.value.trim() : 'Webhook ' + (i + 1),
+              url: urlEl ? urlEl.value.trim() : ''
+            });
+          }
+          return out;
+        }
+
+        function testPayload(label) {
+          return {
+            username: 'FMA Staff',
+            embeds: [{
+              author: { name: 'FMA Staff' },
+              title: 'Prueba de conexión',
+              description: label || 'FMA Staff',
+              color: 0x7c3aed,
+              footer: { text: 'FMA Staff' },
+              timestamp: new Date().toISOString()
+            }]
+          };
+        }
+
+        container.querySelectorAll('[data-wh-eye]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const idx = btn.getAttribute('data-wh-eye');
+            const inp = container.querySelector('[data-wh-url="' + idx + '"]');
+            const isPwd = inp.type === 'password';
+            inp.type = isPwd ? 'text' : 'password';
+            btn.innerHTML = iconSvg(isPwd ? 'eyeOff' : 'eye', 16);
+          });
+        });
+
+        container.querySelectorAll('[data-wh-clear]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const idx = btn.getAttribute('data-wh-clear');
+            const inp = container.querySelector('[data-wh-url="' + idx + '"]');
+            if (inp) inp.value = '';
+            const stateEl = container.querySelector('[data-slot-index="' + idx + '"] .webhook-slot-state');
+            if (stateEl) {
+              stateEl.textContent = 'Desconectado';
+              stateEl.classList.remove('on');
+            }
+            const card = container.querySelector('[data-slot-index="' + idx + '"]');
+            if (card) card.classList.remove('active');
+          });
+        });
+
+        container.querySelectorAll('[data-wh-test]').forEach(function (btn) {
+          btn.addEventListener('click', async function () {
+            const idx = btn.getAttribute('data-wh-test');
+            const url = container.querySelector('[data-wh-url="' + idx + '"]').value.trim();
+            const label = container.querySelector('[data-wh-name="' + idx + '"]').value.trim() || ('Webhook ' + (Number(idx) + 1));
+            if (!isValidWebhookUrl(url)) {
+              setNotice('discord-feedback', label + ': URL inválida.', 'warn');
+              return;
+            }
+            btn.disabled = true;
+            try {
+              await postWebhook(url, testPayload(label), []);
+              setNotice('discord-feedback', label + ': Conectado.', 'success');
+            } catch (err) {
+              setNotice('discord-feedback', label + ': Error (' + err.message + ').', 'error');
+            } finally {
+              btn.disabled = false;
+            }
+          });
+        });
+
+        container.querySelector('#btn-test-all').addEventListener('click', async function () {
+          const current = collectSlots().filter(function (w) { return isValidWebhookUrl(w.url); });
+          if (current.length === 0) {
+            setNotice('discord-feedback', 'Sin webhooks válidos.', 'warn');
+            return;
+          }
+          const btn = container.querySelector('#btn-test-all');
+          btn.disabled = true;
+          try {
+            const res = await Promise.allSettled(current.map(function (w) {
+              return postWebhook(w.url, testPayload(w.name), []);
+            }));
+            const ok = res.filter(function (r) { return r.status === 'fulfilled'; }).length;
+            setNotice('discord-feedback', 'Prueba: ' + ok + '/' + current.length + ' conectados.', ok === current.length ? 'success' : (ok > 0 ? 'warn' : 'error'));
+          } finally {
+            btn.disabled = false;
+          }
+        });
+
+        container.querySelector('#discord-webhook-form').addEventListener('submit', function (e) {
+          e.preventDefault();
+          const list = collectSlots();
+          for (let i = 0; i < list.length; i++) {
+            if (list[i].url && !isValidWebhookUrl(list[i].url)) {
+              setNotice('discord-feedback', (list[i].name || ('Webhook ' + (i + 1))) + ': URL inválida.', 'error');
+              return;
+            }
+          }
+          DataStore.saveWebhooksOwner(list);
+          renderOwnerDiscordPanel();
+          showToast('Webhooks guardados.', 'success');
+        });
+      }
+
+      /* =====================================================================
+         TRANSICION LOGIN <-> APP
+         ===================================================================== */
+      async function enterAuthenticatedApp() {
+        document.getElementById('auth-screen').classList.add('hidden');
+        document.getElementById('app-shell').classList.remove('hidden');
+        document.getElementById('header-alias').textContent = state.session.alias;
+        document.getElementById('header-role').textContent = isOwner() ? '· owner' : '· staff';
+        await DataStore.loadAll();
+        switchTab('new');
+      }
+
+      function enterAuthScreen() {
+        document.getElementById('app-shell').classList.add('hidden');
+        document.getElementById('auth-screen').classList.remove('hidden');
+        const dv = document.getElementById('view-discord');
+        dv.innerHTML = '';
+        dv.classList.add('hidden');
+        document.getElementById('desktop-nav').innerHTML = '';
+        document.getElementById('mobile-nav').innerHTML = '';
+        setNotice('auth-feedback', '', '');
+      }
+
+      function setAuthMode(mode) {
+        state.authMode = mode;
+        const isReg = mode === 'register';
+        document.getElementById('tab-login-mode').classList.toggle('active', !isReg);
+        document.getElementById('tab-login-mode').setAttribute('aria-selected', !isReg ? 'true' : 'false');
+        document.getElementById('tab-register-mode').classList.toggle('active', isReg);
+        document.getElementById('tab-register-mode').setAttribute('aria-selected', isReg ? 'true' : 'false');
+        document.getElementById('auth-password').setAttribute('autocomplete', isReg ? 'new-password' : 'current-password');
+        document.getElementById('auth-submit-btn').textContent = isReg ? 'Crear cuenta' : 'Entrar al panel';
+        setNotice('auth-feedback', '', '');
+      }
+
+      /* =====================================================================
+         INICIALIZACION Y EVENTOS
+         ===================================================================== */
+      function initStaticIcons() {
+        document.getElementById('auth-logo-slot').innerHTML = fmaLogoSvg();
+        document.getElementById('topbar-logo-slot').innerHTML = fmaLogoSvg();
+        document.getElementById('toggle-auth-pass').innerHTML = iconSvg('eye', 17);
+        document.getElementById('chrome-icon-slot').innerHTML = iconSvg('external', 13);
+        document.getElementById('logout-btn').innerHTML = iconSvg('logout', 18);
+        document.getElementById('gallery-icon-slot').innerHTML = iconSvg('gallery', 17);
+        document.getElementById('hist-search-icon').innerHTML = iconSvg('search', 16);
+        document.getElementById('players-search-icon').innerHTML = iconSvg('search', 16);
+        document.getElementById('close-report-modal').innerHTML = iconSvg('x', 18);
+        document.getElementById('close-pb-modal').innerHTML = iconSvg('x', 18);
+      }
+
+      function bindEvents() {
+        document.getElementById('tab-login-mode').addEventListener('click', function () { setAuthMode('login'); });
+        document.getElementById('tab-register-mode').addEventListener('click', function () { setAuthMode('register'); });
+
+        document.getElementById('toggle-auth-pass').addEventListener('click', function () {
+          const inp = document.getElementById('auth-password');
+          const btn = document.getElementById('toggle-auth-pass');
+          const show = inp.type === 'password';
+          inp.type = show ? 'text' : 'password';
+          btn.innerHTML = iconSvg(show ? 'eyeOff' : 'eye', 17);
+        });
+
+        document.getElementById('open-chrome-link').addEventListener('click', async function (e) {
+          e.preventDefault();
+          const url = window.location.href;
+          if (/Android/i.test(navigator.userAgent) && /^https?:\/\//i.test(url)) {
+            const stripped = url.replace(/^https?:\/\//i, '');
+            const scheme = url.startsWith('https://') ? 'https' : 'http';
+            window.location.href = 'intent://' + stripped + '#Intent;scheme=' + scheme + ';package=com.android.chrome;end';
+          }
+          try {
+            await copyText(url);
+            showToast('Enlace copiado. Ábrelo en Chrome para guardar tu clave.', 'info');
+          } catch (err) {
+            showToast('Abre el menú del navegador de Discord y selecciona abrir en Chrome.', 'info');
+          }
+        });
+
+        document.getElementById('auth-form').addEventListener('submit', async function (e) {
+          e.preventDefault();
+          const alias = document.getElementById('auth-alias').value;
+          const password = document.getElementById('auth-password').value;
+          const btn = document.getElementById('auth-submit-btn');
+          btn.disabled = true;
+          setNotice('auth-feedback', '', '');
+          try {
+            if (state.authMode === 'register') {
+              state.session = await AuthService.register(alias, password);
+              showToast('Cuenta creada con rol staff.', 'success');
+            } else {
+              state.session = await AuthService.login(alias, password);
+            }
+            document.getElementById('auth-password').value = '';
+            await enterAuthenticatedApp();
+          } catch (err) {
+            setNotice('auth-feedback', err.message || 'Error al iniciar sesión.', 'error');
+          } finally {
+            btn.disabled = false;
+          }
+        });
+
+        document.getElementById('logout-btn').addEventListener('click', function () {
+          AuthService.logout();
+          enterAuthScreen();
+        });
+
+        // Modals
+        ['report-modal', 'pb-modal'].forEach(function (id) {
+          const el = document.getElementById(id);
+          el.addEventListener('click', function (e) {
+            if (e.target === el) el.classList.add('hidden');
+          });
+        });
+        document.getElementById('close-report-modal').addEventListener('click', function () {
+          document.getElementById('report-modal').classList.add('hidden');
+        });
+        document.getElementById('close-pb-modal').addEventListener('click', function () {
+          document.getElementById('pb-modal').classList.add('hidden');
+        });
+        document.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape') {
+            ['report-modal', 'pb-modal'].forEach(function (id) {
+              document.getElementById(id).classList.add('hidden');
+            });
+          }
+        });
+
+        // Sanction form
+        ['inp-player', 'inp-reason'].forEach(function (id) {
+          document.getElementById(id).addEventListener('input', function () {
+            if (id === 'inp-reason') syncReasonChips();
+            renderLiveEmbed();
+          });
+        });
+
+        ['inp-server', 'inp-type'].forEach(function (id) {
+          document.getElementById(id).addEventListener('change', function () {
+            renderLiveEmbed();
+          });
+        });
+
+        document.getElementById('inp-pb').addEventListener('input', function () {
+          updatePbInspection();
+          renderLiveEmbed();
+        });
+
+        document.getElementById('inp-pb').addEventListener('blur', function () {
+          const el = document.getElementById('inp-pb');
+          if (el.value.trim()) {
+            el.value = normalizePb(el.value);
+            updatePbInspection();
+            renderLiveEmbed();
+          }
+        });
+
+        document.querySelectorAll('.seg-btn[data-severity]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            setSeverity(btn.getAttribute('data-severity'));
+          });
+        });
+
+        document.querySelectorAll('#reason-chips .chip-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const tag = btn.getAttribute('data-tag');
+            const ta = document.getElementById('inp-reason');
+            const cur = ta.value.trim();
+            if (!cur) {
+              ta.value = tag;
+            } else if (cur.toLowerCase().indexOf(tag.toLowerCase()) === -1) {
+              ta.value = cur + (/[.,;]$/.test(cur) ? ' ' : ', ') + tag;
+            } else {
+              ta.value = cur
+                .replace(new RegExp('(^|,\\s*)' + tag.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?=\\s*,|$)', 'i'), '')
+                .replace(/^,\s*/, '')
+                .trim();
+            }
+            syncReasonChips();
+            renderLiveEmbed();
+          });
+        });
+
+        // Selector de galeria (sin atributo capture, hasta 4 archivos)
+        document.getElementById('inp-evidence-gallery').addEventListener('change', async function (e) {
+          const files = e.target.files;
+          await handleGalleryFiles(files);
+          e.target.value = '';
+        });
+
+        document.getElementById('cancel-edit-btn').addEventListener('click', function () {
+          resetSanctionForm();
+          setNotice('new-feedback', '', '');
+        });
+
+        // Enviar reporte
+        document.getElementById('sanction-form').addEventListener('submit', async function (e) {
+          e.preventDefault();
+          const data = getFormData();
+          const err = validateSanctionData(data);
+          if (err) {
+            setNotice('new-feedback', err, 'error');
+            if (validatePbFormat(data.pb)) {
+              updatePbInspection();
+              document.getElementById('inp-pb').focus();
+            }
+            return;
+          }
+          const btn = document.getElementById('btn-send-sanction');
+          btn.disabled = true;
+          setNotice('new-feedback', '', '');
+          try {
+            const rawFiles = state.evidenceItems.map(function (ev) { return ev.file; }).filter(Boolean);
+            const report = {
+              id: uid('rep'),
+              player: data.player,
+              pb: data.pb,
+              server: data.server,
+              type: data.type,
+              severity: data.severity,
+              reason: data.reason,
+              evidence: serializeEvidenceForStorage(state.evidenceItems),
+              notes: data.notes,
+              staffAlias: state.session.alias,
+              createdAt: new Date().toISOString(),
+              discordSent: false
+            };
+
+            const res = await sendReportToWebhook(report, rawFiles);
+            report.discordSent = res.sent;
+            await DataStore.addReport(report);
+
+            if (state.editingDraftId) {
+              await DataStore.deleteDraft(state.editingDraftId);
+            }
+
+            resetSanctionForm();
+            renderNav();
+            renderNewSummary();
+
+            if (res.sent && res.reason === 'ok') {
+              setNotice('new-feedback', 'Enviado (' + res.okCount + '/' + res.total + ').', 'success');
+              showToast('Enviado a Discord (' + res.okCount + '/' + res.total + ').', 'success');
+            } else if (res.reason === 'partial') {
+              setNotice('new-feedback', 'Guardado. Enviado a ' + res.okCount + '/' + res.total + ' webhooks.', 'warn');
+              showToast('Enviado a ' + res.okCount + '/' + res.total + '.', 'info');
+            } else if (res.reason === 'unconfigured') {
+              setNotice('new-feedback', 'Guardado en historial.', 'info');
+              showToast('Guardado en historial.', 'success');
+            } else {
+              setNotice('new-feedback', 'Guardado. Error al enviar a webhooks.', 'warn');
+              showToast('Error al enviar a webhooks.', 'error');
+            }
+          } catch (ex) {
+            setNotice('new-feedback', ex.message || 'No se pudo guardar el reporte.', 'error');
+          } finally {
+            btn.disabled = false;
+          }
+        });
+
+        // Guardar en Pendientes
+        document.getElementById('btn-save-draft').addEventListener('click', async function () {
+          const data = getFormData();
+          if (!data.player && !data.pb && !data.reason) {
+            setNotice('new-feedback', 'Escribe al menos el nombre, PB o motivo para guardar en Pendientes.', 'warn');
+            return;
+          }
+          const draft = {
+            id: state.editingDraftId || uid('drf'),
+            player: data.player,
+            pb: data.pb,
+            server: data.server,
+            type: data.type,
+            severity: data.severity,
+            reason: data.reason,
+            evidence: serializeEvidenceForStorage(state.evidenceItems),
+            notes: data.notes,
+            staffAlias: state.session.alias,
+            updatedAt: new Date().toISOString()
+          };
+          await DataStore.saveDraft(draft);
+          resetSanctionForm();
+          renderNav();
+          renderNewSummary();
+          showToast('Guardado en Pendientes.', 'success');
+        });
+
+        // Copiar mensaje
+        document.getElementById('btn-copy-message').addEventListener('click', async function () {
+          await copyText(buildPlainTextMessage(getFormData()));
+          showToast('Mensaje copiado.', 'success');
+        });
+
+        // Export / Import JSON
+        document.getElementById('btn-export-json').addEventListener('click', exportDatabaseJson);
+        document.getElementById('inp-import-json').addEventListener('change', async function (e) {
+          const file = e.target.files && e.target.files[0];
+          await importDatabaseJson(file);
+          e.target.value = '';
+        });
+
+        // Filters
+        ['hist-search', 'hist-filter-sev', 'hist-filter-type', 'hist-filter-server'].forEach(function (id) {
+          document.getElementById(id).addEventListener(id === 'hist-search' ? 'input' : 'change', renderHistoryView);
+        });
+        document.getElementById('players-search').addEventListener('input', renderPlayersView);
+        document.getElementById('players-sort').addEventListener('change', renderPlayersView);
+
+        // Copiar PB con un toque desde cualquier vista (fase de captura para no abrir la fila)
+        document.addEventListener('click', async function (e) {
+          const pbBtn = e.target.closest ? e.target.closest('[data-copy-pb]') : null;
+          if (!pbBtn) return;
+          e.stopPropagation();
+          e.preventDefault();
+          const pb = pbBtn.getAttribute('data-copy-pb');
+          if (!pb) return;
+          try {
+            await copyText(pb);
+            showToast('PB copiado: ' + pb, 'success');
+          } catch (err) {
+            showToast('No se pudo copiar el PB.', 'error');
+          }
+        }, true);
+
+      }
+
+      async function boot() {
+        initStaticIcons();
+        bindEvents();
+        const restored = AuthService.restoreSession();
+        if (restored) {
+          state.session = restored;
+          await enterAuthenticatedApp();
+        } else {
+          enterAuthScreen();
+        }
+      }
+
+      boot();
+    })();
+  </script>
+</body>
+</html>

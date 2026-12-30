@@ -1,0 +1,6 @@
+{
+  "name": "FMA Staff",
+  "description": "Panel interno de moderación FMA Staff en un solo archivo HTML autocontenido con autenticación segura, contador compartido por PB, vista previa y envío de Embeds a Discord.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
