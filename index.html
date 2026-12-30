@@ -470,6 +470,42 @@
       gap: 10px;
     }
 
+    .auth-divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 14px 0 12px;
+      color: var(--text-muted);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .auth-divider::before,
+    .auth-divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--border-neutral);
+    }
+
+    .btn-google {
+      background: #141022;
+      color: var(--text);
+      border: 1px solid rgba(168, 85, 247, 0.28);
+      gap: 10px;
+      font-weight: 600;
+    }
+
+    .btn-google:hover:not(:disabled) {
+      background: #1d1632;
+      border-color: rgba(168, 85, 247, 0.55);
+    }
+
+    .btn-google svg {
+      flex-shrink: 0;
+    }
+
     .auth-export-row {
       display: flex;
       align-items: center;
@@ -1954,6 +1990,18 @@
           <button type="submit" class="btn btn-primary btn-full" id="auth-submit-btn">Entrar al panel</button>
         </form>
 
+        <div class="auth-divider" aria-hidden="true"><span>o</span></div>
+
+        <button type="button" class="btn btn-google btn-full" id="btn-google-login">
+          <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.5 3.9-5.5 3.9-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.9 1.5l2.6-2.5C16.8 3.4 14.6 2.5 12 2.5 6.8 2.5 2.5 6.8 2.5 12s4.3 9.5 9.5 9.5c5.5 0 9.1-3.9 9.1-9.3 0-.6-.1-1.1-.2-1.6H12z"/>
+            <path fill="#34A853" d="M3.6 7.3l3.2 2.4C7.7 7.6 9.7 6 12 6c1.9 0 3.1.8 3.9 1.5l2.6-2.5C16.8 3.4 14.6 2.5 12 2.5c-3.7 0-6.9 2.1-8.4 4.8z"/>
+            <path fill="#FBBC05" d="M12 21.5c2.5 0 4.6-.8 6.2-2.3l-2.9-2.4c-.8.6-1.9 1-3.3 1-2.5 0-4.7-1.7-5.4-4l-3.3 2.5c1.5 3.1 4.8 5.2 8.7 5.2z"/>
+            <path fill="#4285F4" d="M21.1 12.2c0-.6-.1-1.1-.2-1.6H12v3.9h5.5c-.3 1.4-1.2 2.5-2.2 3.1l2.9 2.4c1.7-1.6 2.9-4 2.9-7.8z"/>
+          </svg>
+          <span>Continuar con Google</span>
+        </button>
+
         <div class="auth-footer-links">
           <a href="#" class="auth-chrome-link" id="open-chrome-link">
             <span id="chrome-icon-slot" aria-hidden="true"></span>
@@ -2244,6 +2292,7 @@
          ===================================================================== */
       const OWNER_ALIAS = 'ADMIN';
       const OWNER_KEY = '101319';
+      const OWNER_EMAIL = 'tvmateo83@gmail.com';
 
       /* =====================================================================
          CAPA 1: CONFIGURACION DE NUBE GRATUITA (FIREBASE FIRESTORE + AUTH)
@@ -2691,6 +2740,26 @@
         },
         isReady(sdk) {
           return !!(sdk && sdk.auth && sdk.auth.currentUser && navigator.onLine);
+        },
+        waitForAuthReady(sdk) {
+          if (!sdk || !sdk.auth) return Promise.resolve(null);
+          if (sdk.auth.currentUser) return Promise.resolve(sdk.auth.currentUser);
+          return new Promise(function (resolve) {
+            let done = false;
+            const timer = setTimeout(function () {
+              if (done) return;
+              done = true;
+              try { unsub(); } catch (e) {}
+              resolve(sdk.auth.currentUser || null);
+            }, 2200);
+            const unsub = sdk.authMod.onAuthStateChanged(sdk.auth, function (user) {
+              if (done) return;
+              done = true;
+              clearTimeout(timer);
+              try { unsub(); } catch (e) {}
+              resolve(user || null);
+            });
+          });
         }
       };
 
@@ -2998,6 +3067,75 @@
           return session;
         },
 
+        async loginWithGoogle(optionalAliasInput) {
+          if (!navigator.onLine) {
+            throw new Error('Sin conexión a internet para entrar con Google.');
+          }
+          const sdk = await CloudBridge.ensure();
+          if (!sdk) {
+            throw new Error('No se pudo inicializar Firebase.');
+          }
+          const provider = new sdk.authMod.GoogleAuthProvider();
+          provider.setCustomParameters({ prompt: 'select_account' });
+          let cred;
+          try {
+            cred = await sdk.authMod.signInWithPopup(sdk.auth, provider);
+          } catch (err) {
+            const code = err && err.code ? err.code : '';
+            if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+              throw new Error('Inicio con Google cancelado.');
+            }
+            if (code === 'auth/popup-blocked') {
+              throw new Error('El navegador bloqueó la ventana de Google. Ábrelo en Chrome.');
+            }
+            if (code === 'auth/unauthorized-domain') {
+              throw new Error('Dominio no autorizado en Firebase.');
+            }
+            throw new Error(err && err.message ? err.message : 'Error al entrar con Google.');
+          }
+
+          const user = cred.user;
+          const email = String(user.email || '').toLowerCase();
+          const isOwnerAccount = email === OWNER_EMAIL && !!user.emailVerified;
+
+          let finalAlias;
+          let finalKey;
+          let finalRole;
+          if (isOwnerAccount) {
+            finalAlias = OWNER_ALIAS;
+            finalKey = 'admin';
+            finalRole = 'owner';
+          } else {
+            const typed = normalizeAlias(optionalAliasInput || '');
+            const baseRaw = typed || String(user.displayName || '').trim() || email.split('@')[0] || ('STAFF' + String(user.uid || '').slice(0, 4));
+            let cleanAlias = baseRaw.replace(/\s+/g, ' ').trim().slice(0, 24).toUpperCase();
+            if (cleanAlias.length < 2 || cleanAlias === OWNER_ALIAS) {
+              cleanAlias = ('STAFF_' + String(user.uid || 'USER').slice(0, 6)).toUpperCase();
+            }
+            let cleanKey = cleanAlias.toLowerCase().replace(/[^a-z0-9._-]/g, '');
+            if (cleanKey.length < 2 || cleanKey === 'admin') {
+              cleanKey = ('staff_' + String(user.uid || 'user').slice(0, 6).toLowerCase()).replace(/[^a-z0-9._-]/g, '');
+            }
+            finalAlias = cleanAlias;
+            finalKey = cleanKey.slice(0, 24);
+            finalRole = 'staff';
+          }
+
+          const profile = await upsertStaffUserDoc(sdk, user, finalAlias, finalKey, finalRole);
+          const session = {
+            alias: isOwnerAccount ? OWNER_ALIAS : (profile && profile.alias ? profile.alias : finalAlias),
+            key: isOwnerAccount ? 'admin' : (profile && profile.aliasKey ? profile.aliasKey : finalKey),
+            role: isOwnerAccount ? 'owner' : 'staff',
+            uid: user.uid,
+            email: email,
+            authProvider: 'google',
+            cloudLinked: true,
+            expiresAt: Date.now() + SESSION_TTL_MS
+          };
+          await LocalVault.set(STORAGE_KEYS.session, session);
+          return session;
+        },
+
         restoreSession() {
           const s = readJson(STORAGE_KEYS.session, null);
           if (!s || !s.alias) return null;
@@ -3207,6 +3345,7 @@
           // 2) Conectar con Capa 1 (Firebase Firestore) y activar sync en tiempo real
           if (CLOUD_CONFIG.mode === 'firebase') {
             const sdk = await CloudBridge.ensure();
+            if (sdk) await CloudBridge.waitForAuthReady(sdk);
             if (CloudBridge.isReady(sdk)) {
               const onlineOk = await CloudBridge.testConnection(sdk);
               if (onlineOk) {
@@ -3217,7 +3356,10 @@
               }
             }
           }
-          setSyncState('offline', state.syncQueueCount > 0 ? 'Cola pendiente' : 'Modo local');
+          const fallbackDetail = state.syncQueueCount > 0
+            ? 'Cola pendiente'
+            : (state.syncDetail || 'Sesión local · usa Google para nube');
+          setSyncState('offline', fallbackDetail);
         },
 
         async syncFromFirestore(sdk) {
@@ -4943,6 +5085,9 @@
           '<span class="mono">' + state.reports.length + ' reportes · ' + state.staffUsers.length + ' staff</span>' +
           '</div>' +
           '<div class="sync-actions">' +
+          (state.syncStatus !== 'cloud'
+            ? '<button type="button" class="btn btn-primary btn-sm" id="btn-owner-connect-google">Conectar nube con Google</button>'
+            : '') +
           '<button type="button" class="btn btn-secondary btn-sm" id="btn-sync-now">Sincronizar ahora</button>' +
           '<button type="button" class="btn btn-ghost btn-sm" id="btn-owner-export-full">Exportar respaldo completo (.json)</button>' +
           '<label class="btn btn-ghost btn-sm" for="inp-owner-restore-full" style="cursor:pointer;">Restaurar respaldo (.json)</label>' +
@@ -5057,20 +5202,54 @@
           showToast(res.cloudSaved ? 'Webhooks guardados en nube y caché cifrada.' : 'Webhooks guardados en caché cifrada.', 'success');
         });
 
+        const btnOwnerGoogle = container.querySelector('#btn-owner-connect-google');
+        if (btnOwnerGoogle) {
+          btnOwnerGoogle.addEventListener('click', async function () {
+            btnOwnerGoogle.disabled = true;
+            try {
+              const gSession = await AuthService.loginWithGoogle('');
+              if (gSession.role !== 'owner') {
+                await AuthService.logout();
+                state.session = {
+                  alias: OWNER_ALIAS,
+                  key: 'admin',
+                  role: 'owner',
+                  uid: 'local_admin',
+                  cloudLinked: false,
+                  expiresAt: Date.now() + SESSION_TTL_MS
+                };
+                await LocalVault.set(STORAGE_KEYS.session, state.session);
+                showToast('Solo tu correo owner puede enlazar ADMIN a la nube.', 'error');
+                return;
+              }
+              state.session = gSession;
+              await DataStore.loadAll();
+              renderNav();
+              renderOwnerDiscordPanel();
+              showToast('Nube conectada con Google.', 'success');
+            } catch (err) {
+              showToast(err && err.message ? err.message : 'No se pudo conectar Google.', 'error');
+            } finally {
+              btnOwnerGoogle.disabled = false;
+            }
+          });
+        }
+
         container.querySelector('#btn-sync-now').addEventListener('click', async function () {
           const btn = container.querySelector('#btn-sync-now');
           btn.disabled = true;
           try {
-            await DataStore.flushSyncQueue();
             const sdk = await CloudBridge.ensure();
+            if (sdk) await CloudBridge.waitForAuthReady(sdk);
             if (CloudBridge.isReady(sdk)) {
+              await DataStore.flushSyncQueue();
               await DataStore.syncFromFirestore(sdk);
               renderNav();
               renderOwnerDiscordPanel();
               showToast('Sincronizado con la nube.', 'success');
             } else {
-              setSyncState('offline', 'Inicia sesión con conexión para sincronizar');
-              showToast('Sin conexión a la nube.', 'info');
+              setSyncState('offline', 'Pulsa Conectar nube con Google para sincronizar');
+              showToast('Sesión local. Usa Google para conectar la nube.', 'info');
             }
           } finally {
             btn.disabled = false;
@@ -5211,6 +5390,23 @@
             setNotice('auth-feedback', err.message || 'Error al iniciar sesión.', 'error');
           } finally {
             btn.disabled = false;
+          }
+        });
+
+        document.getElementById('btn-google-login').addEventListener('click', async function () {
+          const gBtn = document.getElementById('btn-google-login');
+          const typedAlias = document.getElementById('auth-alias').value;
+          gBtn.disabled = true;
+          setNotice('auth-feedback', '', '');
+          try {
+            state.session = await AuthService.loginWithGoogle(typedAlias);
+            document.getElementById('auth-password').value = '';
+            showToast(state.session.role === 'owner' ? 'Conectado como ADMIN en la nube.' : 'Conectado en la nube como staff.', 'success');
+            await enterAuthenticatedApp();
+          } catch (err) {
+            setNotice('auth-feedback', err && err.message ? err.message : 'Error al entrar con Google.', 'error');
+          } finally {
+            gBtn.disabled = false;
           }
         });
 
