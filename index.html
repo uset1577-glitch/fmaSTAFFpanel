@@ -1477,6 +1477,92 @@
       color: var(--text-muted);
     }
 
+    .sync-card {
+      margin-top: 20px;
+      padding: 18px;
+      border-radius: var(--radius-md);
+      background: var(--bg-input);
+      border: 1px solid var(--border-neutral);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .sync-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 14px;
+      flex-wrap: wrap;
+    }
+
+    .sync-card-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .sync-state-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-weight: 600;
+      line-height: 1.3;
+      border: 1px solid var(--border-neutral);
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+    }
+
+    .sync-state-badge.cloud {
+      border-color: rgba(34, 197, 94, 0.36);
+      background: rgba(34, 197, 94, 0.10);
+      color: #bbf7d0;
+    }
+
+    .sync-state-badge.offline {
+      border-color: rgba(245, 158, 11, 0.36);
+      background: var(--sev-media-bg);
+      color: #fde68a;
+    }
+
+    .sync-state-badge.error {
+      border-color: rgba(239, 68, 68, 0.38);
+      background: var(--sev-grave-bg);
+      color: #fecaca;
+    }
+
+    .sync-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 16px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: var(--text-muted);
+    }
+
+    .sync-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .sync-pending-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #fde68a;
+      margin-top: 3px;
+    }
+
     .webhook-list {
       display: flex;
       flex-direction: column;
@@ -1859,7 +1945,7 @@
                 autocomplete="current-password"
                 placeholder="Tu contraseña"
                 required
-                minlength="4"
+                minlength="6"
               />
               <button type="button" class="input-action-btn" id="toggle-auth-pass" aria-label="Mostrar u ocultar contraseña"></button>
             </div>
@@ -2160,16 +2246,29 @@
       const OWNER_KEY = '101319';
 
       /* =====================================================================
-         SINCRONIZACION GRATUITA OPCIONAL (Supabase / Firebase)
-         Deja mode: 'local' para usar localStorage inmediato + Exportar/Importar JSON.
+         CAPA 1: CONFIGURACION DE NUBE GRATUITA (FIREBASE FIRESTORE + AUTH)
          ===================================================================== */
       const CLOUD_CONFIG = {
-        mode: 'local', // 'local' | 'supabase' | 'firebase'
+        mode: 'firebase', // 'firebase' | 'local'
         internalEmailDomain: 'fma.local',
-        supabaseUrl: '',
-        supabaseAnonKey: '',
-        firebaseApiKey: '',
-        firebaseProjectId: ''
+        firebase: {
+          projectId: 'excellent-city-33zd3',
+          appId: '1:1023303428792:web:d08d731e8af1a01056e24d',
+          apiKey: 'AIzaSyA1n7g8dvLdx2yRgVuIlhObFbY8UFdFDB0',
+          authDomain: 'excellent-city-33zd3.firebaseapp.com',
+          firestoreDatabaseId: 'ai-studio-fmastaffportal-4d41cdc4-f414-419a-bd11-ba542177e2d2',
+          storageBucket: 'excellent-city-33zd3.firebasestorage.app',
+          messagingSenderId: '1023303428792'
+        }
+      };
+
+      const OperationType = {
+        CREATE: 'create',
+        UPDATE: 'update',
+        DELETE: 'delete',
+        LIST: 'list',
+        GET: 'get',
+        WRITE: 'write'
       };
 
       const STORAGE_KEYS = {
@@ -2179,6 +2278,10 @@
         drafts: 'fma_drafts_v2',
         webhook: 'fma_webhook_url_v2',
         webhooks: 'fma_webhooks_v3',
+        webhooksEnc: 'fma_webhooks_enc_v4',
+        syncQueue: 'fma_sync_queue_v4',
+        players: 'fma_players_v4',
+        staffList: 'fma_staff_list_v4',
         seeded: 'fma_seeded_v2',
         cleanReset: 'fma_clean_reset_v3'
       };
@@ -2187,6 +2290,8 @@
       const SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 30;
       const MAX_EVIDENCE_FILES = 4;
       const WEBHOOK_SLOTS = 5;
+      const IDB_NAME = 'fma_staff_vault_v1';
+      const IDB_VERSION = 1;
 
       /* =====================================================================
          LOGO FMA (VECTORIAL INLINE CON IDS UNICOS) E ICONOS SVG MINIMALISTAS
@@ -2301,6 +2406,315 @@
         if (!body) return 'PB incompleto: falta el código entre pb- y ==.';
         if (body.indexOf('=') !== -1) return 'PB inválido: solo debe llevar == al final.';
         return 'PB inválido: contiene caracteres no permitidos.';
+      }
+
+      function pbToDocId(rawPb) {
+        const norm = normalizePb(rawPb);
+        if (!norm) return '';
+        let out = 'pb_';
+        for (let i = 0; i < norm.length; i++) {
+          out += norm.charCodeAt(i).toString(16).padStart(2, '0');
+        }
+        return out.slice(0, 128);
+      }
+
+      /* =====================================================================
+         CAPA 2: CIFRADO LOCAL (AES-GCM) + BOVEDA INDEXEDDB/LOCALSTORAGE
+         ===================================================================== */
+      const CryptoVault = {
+        _keyPromise: null,
+        async getKey() {
+          if (this._keyPromise) return this._keyPromise;
+          this._keyPromise = (async function () {
+            if (!(window.crypto && crypto.subtle && window.TextEncoder)) return null;
+            const material = await crypto.subtle.importKey(
+              'raw',
+              new TextEncoder().encode('FMA_STAFF_VAULT_' + CLOUD_CONFIG.firebase.projectId + '_V4'),
+              'PBKDF2',
+              false,
+              ['deriveKey']
+            );
+            return await crypto.subtle.deriveKey(
+              {
+                name: 'PBKDF2',
+                salt: new TextEncoder().encode('fma-local-webhook-salt-v4'),
+                iterations: 60000,
+                hash: 'SHA-256'
+              },
+              material,
+              { name: 'AES-GCM', length: 256 },
+              false,
+              ['encrypt', 'decrypt']
+            );
+          })();
+          return this._keyPromise;
+        },
+        bytesToB64(bytes) {
+          let bin = '';
+          for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+          return btoa(bin);
+        },
+        b64ToBytes(b64) {
+          const bin = atob(b64);
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          return bytes;
+        },
+        async encrypt(plainText) {
+          const key = await this.getKey();
+          if (!key) {
+            return 'b64:v1:' + btoa(unescape(encodeURIComponent(plainText)));
+          }
+          const iv = crypto.getRandomValues(new Uint8Array(12));
+          const cipher = await crypto.subtle.encrypt(
+            { name: 'AES-GCM', iv: iv },
+            key,
+            new TextEncoder().encode(plainText)
+          );
+          return 'enc:v1:' + this.bytesToB64(iv) + ':' + this.bytesToB64(new Uint8Array(cipher));
+        },
+        async decrypt(packed) {
+          const raw = String(packed || '');
+          if (!raw) return '';
+          if (raw.startsWith('b64:v1:')) {
+            return decodeURIComponent(escape(atob(raw.slice(7))));
+          }
+          if (!raw.startsWith('enc:v1:')) return '';
+          const parts = raw.split(':');
+          if (parts.length !== 4) return '';
+          const key = await this.getKey();
+          if (!key) return '';
+          const iv = this.b64ToBytes(parts[2]);
+          const data = this.b64ToBytes(parts[3]);
+          const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv }, key, data);
+          return new TextDecoder().decode(plain);
+        }
+      };
+
+      const LocalVault = {
+        _dbPromise: null,
+        open() {
+          if (this._dbPromise) return this._dbPromise;
+          this._dbPromise = new Promise(function (resolve) {
+            if (!('indexedDB' in window)) {
+              resolve(null);
+              return;
+            }
+            try {
+              const req = indexedDB.open(IDB_NAME, IDB_VERSION);
+              req.onupgradeneeded = function (e) {
+                const db = e.target.result;
+                if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv');
+                if (!db.objectStoreNames.contains('sync_queue')) db.createObjectStore('sync_queue', { keyPath: 'qid' });
+              };
+              req.onsuccess = function () { resolve(req.result); };
+              req.onerror = function () { resolve(null); };
+            } catch (e) {
+              resolve(null);
+            }
+          });
+          return this._dbPromise;
+        },
+        async set(key, value) {
+          try {
+            writeJson(key, value);
+          } catch (e) {
+            if (Array.isArray(value)) {
+              try {
+                const lite = value.map(function (item) {
+                  if (!item || !Array.isArray(item.evidence)) return item;
+                  return Object.assign({}, item, {
+                    evidence: item.evidence.map(function (ev) { return { name: ev.name, kind: ev.kind, mime: ev.mime, dataUrl: '' }; })
+                  });
+                });
+                writeJson(key, lite);
+              } catch (ignore) {}
+            }
+          }
+          const db = await this.open();
+          if (!db) return;
+          await new Promise(function (resolve) {
+            try {
+              const tx = db.transaction('kv', 'readwrite');
+              tx.objectStore('kv').put(value, key);
+              tx.oncomplete = function () { resolve(); };
+              tx.onerror = function () { resolve(); };
+            } catch (e) { resolve(); }
+          });
+        },
+        async get(key, fallback) {
+          const db = await this.open();
+          if (db) {
+            const val = await new Promise(function (resolve) {
+              try {
+                const tx = db.transaction('kv', 'readonly');
+                const req = tx.objectStore('kv').get(key);
+                req.onsuccess = function () { resolve(req.result); };
+                req.onerror = function () { resolve(undefined); };
+              } catch (e) { resolve(undefined); }
+            });
+            if (val !== undefined) return val;
+          }
+          return readJson(key, fallback);
+        },
+        async readQueue() {
+          const db = await this.open();
+          if (db) {
+            const list = await new Promise(function (resolve) {
+              try {
+                const tx = db.transaction('sync_queue', 'readonly');
+                const req = tx.objectStore('sync_queue').getAll();
+                req.onsuccess = function () { resolve(Array.isArray(req.result) ? req.result : []); };
+                req.onerror = function () { resolve([]); };
+              } catch (e) { resolve([]); }
+            });
+            if (list.length > 0) {
+              return list.sort(function (a, b) { return (a.createdAt || 0) - (b.createdAt || 0); });
+            }
+          }
+          const ls = readJson(STORAGE_KEYS.syncQueue, []);
+          return Array.isArray(ls) ? ls.sort(function (a, b) { return (a.createdAt || 0) - (b.createdAt || 0); }) : [];
+        },
+        async enqueue(op) {
+          const item = Object.assign({ qid: uid('q'), createdAt: Date.now() }, op);
+          const db = await this.open();
+          if (db) {
+            await new Promise(function (resolve) {
+              try {
+                const tx = db.transaction('sync_queue', 'readwrite');
+                tx.objectStore('sync_queue').put(item);
+                tx.oncomplete = function () { resolve(); };
+                tx.onerror = function () { resolve(); };
+              } catch (e) { resolve(); }
+            });
+          }
+          const ls = readJson(STORAGE_KEYS.syncQueue, []);
+          const next = Array.isArray(ls) ? ls.filter(function (x) { return x && x.qid !== item.qid; }) : [];
+          next.push(item);
+          try { writeJson(STORAGE_KEYS.syncQueue, next); } catch (e) {}
+          state.syncQueueCount = next.length;
+          return item;
+        },
+        async dequeue(qid) {
+          const db = await this.open();
+          if (db) {
+            await new Promise(function (resolve) {
+              try {
+                const tx = db.transaction('sync_queue', 'readwrite');
+                tx.objectStore('sync_queue').delete(qid);
+                tx.oncomplete = function () { resolve(); };
+                tx.onerror = function () { resolve(); };
+              } catch (e) { resolve(); }
+            });
+          }
+          const ls = readJson(STORAGE_KEYS.syncQueue, []);
+          const next = Array.isArray(ls) ? ls.filter(function (x) { return x && x.qid !== qid; }) : [];
+          try { writeJson(STORAGE_KEYS.syncQueue, next); } catch (e) {}
+          state.syncQueueCount = next.length;
+        }
+      };
+
+      /* =====================================================================
+         PUENTE FIREBASE MODULAR (CDN ESM - ZERO BUILD PARA VERCEL Y AI STUDIO)
+         ===================================================================== */
+      const CloudBridge = {
+        _sdkPromise: null,
+        _unsubs: [],
+        _flushing: false,
+        async ensure() {
+          if (CLOUD_CONFIG.mode !== 'firebase') return null;
+          if (this._sdkPromise) return this._sdkPromise;
+          this._sdkPromise = (async function () {
+            try {
+              const ver = '11.4.0';
+              const [appMod, authMod, fsMod] = await Promise.all([
+                import('https://www.gstatic.com/firebasejs/' + ver + '/firebase-app.js'),
+                import('https://www.gstatic.com/firebasejs/' + ver + '/firebase-auth.js'),
+                import('https://www.gstatic.com/firebasejs/' + ver + '/firebase-firestore.js')
+              ]);
+              const existingApps = appMod.getApps();
+              const app = existingApps.length ? existingApps[0] : appMod.initializeApp(CLOUD_CONFIG.firebase);
+              const auth = authMod.getAuth(app);
+              try {
+                await authMod.setPersistence(auth, authMod.browserLocalPersistence);
+              } catch (e) {}
+              const db = fsMod.getFirestore(app, CLOUD_CONFIG.firebase.firestoreDatabaseId);
+              return { app: app, auth: auth, db: db, authMod: authMod, fsMod: fsMod };
+            } catch (err) {
+              console.error('Firebase init failed:', err);
+              return null;
+            }
+          })();
+          return this._sdkPromise;
+        },
+        handleFirestoreError(error, operationType, path, sdk) {
+          const user = sdk && sdk.auth ? sdk.auth.currentUser : null;
+          const errInfo = {
+            error: error instanceof Error ? error.message : String(error),
+            authInfo: {
+              userId: user ? user.uid : null,
+              email: user ? user.email : null,
+              emailVerified: user ? user.emailVerified : null,
+              isAnonymous: user ? user.isAnonymous : null,
+              tenantId: user ? user.tenantId : null,
+              providerInfo: user && Array.isArray(user.providerData)
+                ? user.providerData.map(function (p) { return { providerId: p.providerId, email: p.email }; })
+                : []
+            },
+            operationType: operationType,
+            path: path
+          };
+          console.error('Firestore Error: ', JSON.stringify(errInfo));
+          return errInfo;
+        },
+        async testConnection(sdk) {
+          if (!sdk || !sdk.auth.currentUser) return false;
+          try {
+            const { doc, getDocFromServer } = sdk.fsMod;
+            await getDocFromServer(doc(sdk.db, 'test', 'connection'));
+            return true;
+          } catch (err) {
+            const msg = err && err.message ? err.message : String(err);
+            if (msg.indexOf('the client is offline') !== -1 || msg.indexOf('unavailable') !== -1) {
+              setSyncState('offline', 'Sin conexión con la nube');
+              return false;
+            }
+            // permission-denied o not-found significa que el servidor respondio
+            return true;
+          }
+        },
+        clearListeners() {
+          this._unsubs.forEach(function (fn) {
+            try { fn(); } catch (e) {}
+          });
+          this._unsubs = [];
+        },
+        isReady(sdk) {
+          return !!(sdk && sdk.auth && sdk.auth.currentUser && navigator.onLine);
+        }
+      };
+
+      function setSyncState(status, detail) {
+        state.syncStatus = status; // 'cloud' | 'offline' | 'error'
+        state.syncDetail = detail || '';
+        if (status === 'cloud') state.lastSyncAt = new Date().toISOString();
+        const badge = document.getElementById('sync-state-badge');
+        if (badge) {
+          badge.className = 'sync-state-badge ' + status;
+          const label = status === 'cloud'
+            ? 'Sincronizado en nube'
+            : (status === 'error' ? 'Error de sincronización' : 'Guardado local (sin conexión)');
+          const icon = status === 'cloud' ? 'check' : 'alert';
+          badge.innerHTML = iconSvg(icon, 14) + '<span>' + label + '</span>';
+        }
+        const metaEl = document.getElementById('sync-meta-info');
+        if (metaEl) {
+          const parts = [];
+          if (state.syncQueueCount > 0) parts.push('Pendientes de sincronizar: ' + state.syncQueueCount);
+          if (state.lastSyncAt) parts.push('Última sync: ' + formatDate(state.lastSyncAt));
+          if (detail) parts.push(detail);
+          metaEl.textContent = parts.join(' · ');
+        }
       }
 
       function isSafeMediaSrc(url) {
@@ -2432,6 +2846,12 @@
         activeTab: 'new',
         reports: [],
         drafts: [],
+        staffUsers: [],
+        webhooksCache: [],
+        syncStatus: 'offline',
+        syncDetail: '',
+        syncQueueCount: 0,
+        lastSyncAt: '',
         editingDraftId: null,
         severity: 'Leve',
         // Hasta 4 archivos elegidos desde galeria: { id, name, kind, mime, previewUrl, dataUrl, file }
@@ -2477,30 +2897,36 @@
           if (!key || key.length < 2) throw new Error('Ingresa un alias válido (mínimo 2 caracteres).');
           if (!password) throw new Error('Ingresa tu contraseña.');
 
-          // Validacion local preconfigurada para rol owner (ADMIN / 101319)
+          // Validacion owner (ADMIN / 101319) con enlace real a Firebase Auth (admin@fma.local)
           if (upper === OWNER_ALIAS) {
             if (password !== OWNER_KEY) {
               throw new Error('Contraseña incorrecta para ADMIN.');
             }
+            const cloudAuth = await firebaseAuthOwner(password);
             const ownerSession = {
               alias: OWNER_ALIAS,
               key: 'admin',
               role: 'owner',
+              uid: cloudAuth && cloudAuth.uid ? cloudAuth.uid : 'local_admin',
+              cloudLinked: !!(cloudAuth && cloudAuth.uid),
               expiresAt: Date.now() + SESSION_TTL_MS
             };
-            writeJson(STORAGE_KEYS.session, ownerSession);
+            await LocalVault.set(STORAGE_KEYS.session, ownerSession);
             return ownerSession;
           }
 
-          if (CLOUD_CONFIG.mode === 'supabase') {
-            return await supabaseLogin(key, password);
-          }
           if (CLOUD_CONFIG.mode === 'firebase') {
-            return await firebaseLogin(key, password);
+            try {
+              const fbSession = await firebaseSdkLogin(alias, key, password);
+              if (fbSession) return fbSession;
+            } catch (fbErr) {
+              // Si Email/Password no esta activado o no hay internet, continuar con cache local SHA-256
+              if (fbErr && fbErr.fatalAuth) throw fbErr;
+            }
           }
 
-          const users = readJson(STORAGE_KEYS.users, []);
-          const found = users.find(function (u) { return u.key === key; });
+          const users = await LocalVault.get(STORAGE_KEYS.users, []);
+          const found = Array.isArray(users) ? users.find(function (u) { return u.key === key; }) : null;
           if (!found) {
             throw new Error('Alias no registrado. Cambia a Crear cuenta.');
           }
@@ -2512,9 +2938,11 @@
             alias: found.alias,
             key: found.key,
             role: 'staff',
+            uid: found.uid || ('local_' + found.key),
+            cloudLinked: false,
             expiresAt: Date.now() + SESSION_TTL_MS
           };
-          writeJson(STORAGE_KEYS.session, session);
+          await LocalVault.set(STORAGE_KEYS.session, session);
           return session;
         },
 
@@ -2523,25 +2951,32 @@
           const upper = alias.toUpperCase();
           const key = aliasKey(alias);
           if (!key || key.length < 2) throw new Error('Ingresa un alias válido (mínimo 2 caracteres).');
-          if (!password || password.length < 4) throw new Error('La contraseña debe tener al menos 4 caracteres.');
+          if (!password || password.length < 6) throw new Error('La contraseña debe tener al menos 6 caracteres.');
           if (upper === OWNER_ALIAS) {
             throw new Error('El alias ADMIN está reservado para el owner.');
           }
 
-          if (CLOUD_CONFIG.mode === 'supabase') {
-            return await supabaseRegister(upper, key, password);
-          }
+          let fbSession = null;
           if (CLOUD_CONFIG.mode === 'firebase') {
-            return await firebaseRegister(upper, key, password);
+            try {
+              fbSession = await firebaseSdkRegister(upper, key, password);
+            } catch (fbErr) {
+              if (fbErr && fbErr.fatalAuth) throw fbErr;
+            }
           }
 
-          const users = readJson(STORAGE_KEYS.users, []);
-          if (users.some(function (u) { return u.key === key; })) {
+          // Guardar respaldo local SHA-256 (sin contraseña en texto plano)
+          const users = await LocalVault.get(STORAGE_KEYS.users, []);
+          const list = Array.isArray(users) ? users : [];
+          if (!fbSession && list.some(function (u) { return u.key === key; })) {
             throw new Error('Ese alias ya existe. Inicia sesión.');
           }
           const salt = randomSaltHex();
           const hash = await sha256Hex(salt + ':' + password);
-          users.push({
+          const uidVal = fbSession && fbSession.uid ? fbSession.uid : ('local_' + key);
+          const filtered = list.filter(function (u) { return u.key !== key; });
+          filtered.push({
+            uid: uidVal,
             alias: upper,
             key: key,
             salt: salt,
@@ -2549,15 +2984,17 @@
             role: 'staff',
             createdAt: new Date().toISOString()
           });
-          writeJson(STORAGE_KEYS.users, users);
+          await LocalVault.set(STORAGE_KEYS.users, filtered);
 
-          const session = {
+          const session = fbSession || {
             alias: upper,
             key: key,
             role: 'staff',
+            uid: uidVal,
+            cloudLinked: false,
             expiresAt: Date.now() + SESSION_TTL_MS
           };
-          writeJson(STORAGE_KEYS.session, session);
+          await LocalVault.set(STORAGE_KEYS.session, session);
           return session;
         },
 
@@ -2573,7 +3010,12 @@
           return s;
         },
 
-        logout() {
+        async logout() {
+          CloudBridge.clearListeners();
+          const sdk = await CloudBridge.ensure();
+          if (sdk && sdk.auth.currentUser) {
+            try { await sdk.authMod.signOut(sdk.auth); } catch (e) {}
+          }
           localStorage.removeItem(STORAGE_KEYS.session);
           state.session = null;
           state.editingDraftId = null;
@@ -2581,175 +3023,428 @@
         }
       };
 
-      /* --- Conectores REST gratuitos opcionales (Supabase / Firebase) --- */
-      async function supabaseLogin(key, password) {
-        const res = await fetch(CLOUD_CONFIG.supabaseUrl + '/auth/v1/token?grant_type=password', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', apikey: CLOUD_CONFIG.supabaseAnonKey },
-          body: JSON.stringify({ email: aliasToInternalEmail(key), password: password })
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error_description || data.msg || 'Credenciales inválidas.');
-        const session = {
-          alias: key.toUpperCase(),
-          key: key,
-          role: 'staff',
-          accessToken: data.access_token,
-          expiresAt: Date.now() + SESSION_TTL_MS
-        };
-        writeJson(STORAGE_KEYS.session, session);
-        return session;
+      async function upsertStaffUserDoc(sdk, user, alias, key, role) {
+        const { doc, getDoc, setDoc, serverTimestamp } = sdk.fsMod;
+        const ref = doc(sdk.db, 'staff_users', user.uid);
+        try {
+          const snap = await getDoc(ref);
+          if (!snap.exists()) {
+            await setDoc(ref, {
+              uid: user.uid,
+              alias: alias,
+              aliasKey: key,
+              role: role,
+              createdAt: serverTimestamp(),
+              updatedAt: serverTimestamp()
+            });
+          } else {
+            return snap.data();
+          }
+        } catch (err) {
+          CloudBridge.handleFirestoreError(err, OperationType.WRITE, 'staff_users/' + user.uid, sdk);
+        }
+        return { uid: user.uid, alias: alias, aliasKey: key, role: role };
       }
 
-      async function supabaseRegister(alias, key, password) {
-        const res = await fetch(CLOUD_CONFIG.supabaseUrl + '/auth/v1/signup', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', apikey: CLOUD_CONFIG.supabaseAnonKey },
-          body: JSON.stringify({
-            email: aliasToInternalEmail(key),
-            password: password,
-            data: { alias: alias, role: 'staff' }
-          })
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.msg || data.error_description || 'No se pudo registrar la cuenta.');
-        return await supabaseLogin(key, password);
+      async function firebaseAuthOwner(password) {
+        if (!navigator.onLine) return null;
+        const sdk = await CloudBridge.ensure();
+        if (!sdk) return null;
+        const email = aliasToInternalEmail('admin');
+        try {
+          let cred;
+          try {
+            cred = await sdk.authMod.signInWithEmailAndPassword(sdk.auth, email, password);
+          } catch (signInErr) {
+            const code = signInErr && signInErr.code ? signInErr.code : '';
+            if (code === 'auth/user-not-found' || code === 'auth/invalid-credential') {
+              cred = await sdk.authMod.createUserWithEmailAndPassword(sdk.auth, email, password);
+            } else {
+              throw signInErr;
+            }
+          }
+          await upsertStaffUserDoc(sdk, cred.user, OWNER_ALIAS, 'admin', 'owner');
+          return cred.user;
+        } catch (err) {
+          const code = err && err.code ? err.code : '';
+          if (code === 'auth/operation-not-allowed') {
+            setSyncState('offline', 'Activa Email/Password en Firebase Console');
+          } else {
+            setSyncState('offline', 'Sesión local activa');
+          }
+          return null;
+        }
       }
 
-      async function firebaseLogin(key, password) {
-        const url = 'https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=' + encodeURIComponent(CLOUD_CONFIG.firebaseApiKey);
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: aliasToInternalEmail(key), password: password, returnSecureToken: true })
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error((data.error && data.error.message) || 'Credenciales inválidas.');
-        const session = {
-          alias: key.toUpperCase(),
-          key: key,
-          role: 'staff',
-          accessToken: data.idToken,
-          expiresAt: Date.now() + SESSION_TTL_MS
-        };
-        writeJson(STORAGE_KEYS.session, session);
-        return session;
+      async function firebaseSdkLogin(alias, key, password) {
+        if (!navigator.onLine) return null;
+        const sdk = await CloudBridge.ensure();
+        if (!sdk) return null;
+        const email = aliasToInternalEmail(key);
+        try {
+          const cred = await sdk.authMod.signInWithEmailAndPassword(sdk.auth, email, password);
+          const profile = await upsertStaffUserDoc(sdk, cred.user, alias.toUpperCase(), key, 'staff');
+          const session = {
+            alias: profile && profile.alias ? profile.alias : alias.toUpperCase(),
+            key: key,
+            role: profile && profile.role === 'owner' ? 'owner' : 'staff',
+            uid: cred.user.uid,
+            cloudLinked: true,
+            expiresAt: Date.now() + SESSION_TTL_MS
+          };
+          await LocalVault.set(STORAGE_KEYS.session, session);
+          return session;
+        } catch (err) {
+          const code = err && err.code ? err.code : '';
+          if (code === 'auth/wrong-password' || code === 'auth/invalid-credential') {
+            // Si existe en cache local, dejar intentar fallback local
+            const localUsers = await LocalVault.get(STORAGE_KEYS.users, []);
+            if (Array.isArray(localUsers) && localUsers.some(function (u) { return u.key === key; })) {
+              return null;
+            }
+            const fatal = new Error('Alias o contraseña incorrectos.');
+            fatal.fatalAuth = true;
+            throw fatal;
+          }
+          return null;
+        }
       }
 
-      async function firebaseRegister(alias, key, password) {
-        const url = 'https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=' + encodeURIComponent(CLOUD_CONFIG.firebaseApiKey);
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: aliasToInternalEmail(key), password: password, returnSecureToken: true })
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error((data.error && data.error.message) || 'No se pudo registrar la cuenta.');
-        return await firebaseLogin(key, password);
+      async function firebaseSdkRegister(upper, key, password) {
+        if (!navigator.onLine) return null;
+        const sdk = await CloudBridge.ensure();
+        if (!sdk) return null;
+        const email = aliasToInternalEmail(key);
+        try {
+          const cred = await sdk.authMod.createUserWithEmailAndPassword(sdk.auth, email, password);
+          await upsertStaffUserDoc(sdk, cred.user, upper, key, 'staff');
+          const session = {
+            alias: upper,
+            key: key,
+            role: 'staff',
+            uid: cred.user.uid,
+            cloudLinked: true,
+            expiresAt: Date.now() + SESSION_TTL_MS
+          };
+          await LocalVault.set(STORAGE_KEYS.session, session);
+          return session;
+        } catch (err) {
+          const code = err && err.code ? err.code : '';
+          if (code === 'auth/email-already-in-use') {
+            const fatal = new Error('Ese alias ya existe. Inicia sesión.');
+            fatal.fatalAuth = true;
+            throw fatal;
+          }
+          if (code === 'auth/weak-password') {
+            const fatal = new Error('La contraseña debe tener al menos 6 caracteres.');
+            fatal.fatalAuth = true;
+            throw fatal;
+          }
+          return null;
+        }
       }
 
       /* =====================================================================
-         CAPA DE PERSISTENCIA (SUPABASE/FIREBASE OPCIONAL + LOCALSTORAGE)
+         CAPA DE PERSISTENCIA TRIPLE (FIREBASE FIRESTORE + INDEXEDDB + JSON)
          ===================================================================== */
+      function tsToIso(val) {
+        if (!val) return new Date().toISOString();
+        if (typeof val === 'string') return val;
+        if (typeof val.toDate === 'function') return val.toDate().toISOString();
+        if (val.seconds) return new Date(val.seconds * 1000).toISOString();
+        return new Date().toISOString();
+      }
+
+      function buildPlayersSnapshotFromReports(reports) {
+        const map = new Map();
+        (reports || []).forEach(function (r) {
+          const norm = normalizePb(r.pb);
+          if (!norm || validatePbFormat(norm)) return;
+          if (!map.has(norm)) {
+            map.set(norm, {
+              pb: norm,
+              pbDocId: pbToDocId(norm),
+              lastPlayer: r.player || '-',
+              lastAlias: r.staffAlias || '-',
+              lastSeverity: r.severity || 'Leve',
+              totalReports: 0,
+              updatedAt: r.createdAt || new Date().toISOString()
+            });
+          }
+          const e = map.get(norm);
+          e.totalReports += 1;
+          if (new Date(r.createdAt) >= new Date(e.updatedAt)) {
+            e.updatedAt = r.createdAt;
+            e.lastPlayer = r.player || e.lastPlayer;
+            e.lastAlias = r.staffAlias || e.lastAlias;
+            e.lastSeverity = r.severity || e.lastSeverity;
+          }
+        });
+        return Array.from(map.values());
+      }
+
       const DataStore = {
         async loadAll() {
-          if (CLOUD_CONFIG.mode === 'supabase' && CLOUD_CONFIG.supabaseUrl && state.session && state.session.accessToken) {
-            try {
-              const headers = {
-                apikey: CLOUD_CONFIG.supabaseAnonKey,
-                Authorization: 'Bearer ' + state.session.accessToken
-              };
-              const [rRes, dRes] = await Promise.all([
-                fetch(CLOUD_CONFIG.supabaseUrl + '/rest/v1/reports?select=*&order=created_at.desc', { headers: headers }),
-                fetch(CLOUD_CONFIG.supabaseUrl + '/rest/v1/drafts?select=*&order=updated_at.desc', { headers: headers })
-              ]);
-              if (rRes.ok && dRes.ok) {
-                state.reports = (await rRes.json()).map(function (r) {
-                  return {
-                    id: r.id,
-                    player: r.player,
-                    pb: normalizePb(r.pb),
-                    server: r.server,
-                    type: r.type,
-                    severity: r.severity,
-                    reason: r.reason,
-                    evidence: Array.isArray(r.evidence) ? r.evidence : [],
-                    notes: r.notes || '',
-                    staffAlias: r.staff_alias,
-                    createdAt: r.created_at,
-                    discordSent: !!r.discord_sent
-                  };
-                });
-                state.drafts = (await dRes.json()).map(function (d) {
-                  return {
-                    id: d.id,
-                    player: d.player,
-                    pb: normalizePb(d.pb),
-                    server: d.server,
-                    type: d.type,
-                    severity: d.severity,
-                    reason: d.reason,
-                    evidence: Array.isArray(d.evidence) ? d.evidence : [],
-                    notes: d.notes || '',
-                    staffAlias: d.staff_alias,
-                    updatedAt: d.updated_at
-                  };
-                });
-                return;
-              }
-            } catch (e) {
-              // Fallback inmediato a localStorage
-            }
-          }
-
           purgeLegacyDemoData();
-          state.reports = readJson(STORAGE_KEYS.reports, []).map(normalizeStoredReport).sort(function (a, b) {
+
+          // 1) Cargar primero desde Capa 2 (IndexedDB + fallback localStorage) para respuesta instantanea offline
+          const [cachedReports, cachedDrafts, cachedQueue, cachedStaff] = await Promise.all([
+            LocalVault.get(STORAGE_KEYS.reports, []),
+            LocalVault.get(STORAGE_KEYS.drafts, []),
+            LocalVault.readQueue(),
+            LocalVault.get(STORAGE_KEYS.staffList, [])
+          ]);
+          state.reports = (Array.isArray(cachedReports) ? cachedReports : []).map(normalizeStoredReport).sort(function (a, b) {
             return new Date(b.createdAt) - new Date(a.createdAt);
           });
-          state.drafts = readJson(STORAGE_KEYS.drafts, []).map(normalizeStoredDraft).sort(function (a, b) {
+          state.drafts = (Array.isArray(cachedDrafts) ? cachedDrafts : []).map(normalizeStoredDraft).sort(function (a, b) {
             return new Date(b.updatedAt) - new Date(a.updatedAt);
           });
+          state.staffUsers = Array.isArray(cachedStaff) ? cachedStaff : [];
+          state.syncQueueCount = cachedQueue.length;
+          state.webhooksCache = await this.loadEncryptedWebhooksLocal();
+
+          // 2) Conectar con Capa 1 (Firebase Firestore) y activar sync en tiempo real
+          if (CLOUD_CONFIG.mode === 'firebase') {
+            const sdk = await CloudBridge.ensure();
+            if (CloudBridge.isReady(sdk)) {
+              const onlineOk = await CloudBridge.testConnection(sdk);
+              if (onlineOk) {
+                await this.flushSyncQueue();
+                await this.syncFromFirestore(sdk);
+                this.attachFirestoreListeners(sdk);
+                return;
+              }
+            }
+          }
+          setSyncState('offline', state.syncQueueCount > 0 ? 'Cola pendiente' : 'Modo local');
+        },
+
+        async syncFromFirestore(sdk) {
+          const { collection, query, limit, getDocs, doc, getDoc } = sdk.fsMod;
+          try {
+            const rSnap = await getDocs(query(collection(sdk.db, 'reports'), limit(200)));
+            const cloudReports = rSnap.docs.map(function (d) {
+              const x = d.data();
+              return normalizeStoredReport({
+                id: x.id || d.id,
+                player: x.player,
+                pb: x.pb,
+                server: x.server,
+                type: x.type,
+                severity: x.severity,
+                reason: x.reason,
+                evidence: Array.isArray(x.evidenceMeta) ? x.evidenceMeta : [],
+                notes: x.notes || '',
+                staffAlias: x.staffAlias,
+                createdByUid: x.createdByUid || '',
+                createdAt: tsToIso(x.createdAt),
+                discordSent: !!x.discordSent,
+                pendingSync: false
+              });
+            });
+            const pendingReports = state.reports.filter(function (r) { return r.pendingSync; });
+            const byId = new Map();
+            cloudReports.forEach(function (r) { byId.set(r.id, r); });
+            pendingReports.forEach(function (r) { if (!byId.has(r.id)) byId.set(r.id, r); });
+            state.reports = Array.from(byId.values()).sort(function (a, b) {
+              return new Date(b.createdAt) - new Date(a.createdAt);
+            });
+            await LocalVault.set(STORAGE_KEYS.reports, state.reports);
+            await LocalVault.set(STORAGE_KEYS.players, buildPlayersSnapshotFromReports(state.reports));
+
+            const dSnap = await getDocs(query(collection(sdk.db, 'drafts'), limit(100)));
+            const cloudDrafts = dSnap.docs.map(function (d) {
+              const x = d.data();
+              return normalizeStoredDraft({
+                id: x.id || d.id,
+                player: x.player,
+                pb: x.pb,
+                server: x.server,
+                type: x.type,
+                severity: x.severity,
+                reason: x.reason,
+                evidence: [],
+                notes: x.notes || '',
+                staffAlias: x.staffAlias,
+                createdByUid: x.createdByUid || '',
+                updatedAt: tsToIso(x.updatedAt),
+                pendingSync: false
+              });
+            });
+            const pendingDrafts = state.drafts.filter(function (d) { return d.pendingSync; });
+            const dMap = new Map();
+            cloudDrafts.forEach(function (d) { dMap.set(d.id, d); });
+            pendingDrafts.forEach(function (d) { if (!dMap.has(d.id)) dMap.set(d.id, d); });
+            state.drafts = Array.from(dMap.values()).sort(function (a, b) {
+              return new Date(b.updatedAt) - new Date(a.updatedAt);
+            });
+            await LocalVault.set(STORAGE_KEYS.drafts, state.drafts);
+
+            if (isOwner()) {
+              try {
+                const sSnap = await getDocs(query(collection(sdk.db, 'staff_users'), limit(100)));
+                state.staffUsers = sSnap.docs.map(function (d) {
+                  const x = d.data();
+                  return {
+                    uid: x.uid || d.id,
+                    alias: x.alias || '-',
+                    aliasKey: x.aliasKey || '',
+                    role: x.role || 'staff',
+                    createdAt: tsToIso(x.createdAt)
+                  };
+                });
+                await LocalVault.set(STORAGE_KEYS.staffList, state.staffUsers);
+              } catch (staffErr) {
+                CloudBridge.handleFirestoreError(staffErr, OperationType.LIST, 'staff_users', sdk);
+              }
+            }
+
+            // Descargar configuracion del webhook en nube (si existe) y cifrar en cache local
+            try {
+              const cSnap = await getDoc(doc(sdk.db, 'config', 'discord'));
+              if (cSnap.exists()) {
+                const cfg = cSnap.data();
+                if (Array.isArray(cfg.webhooks) && cfg.webhooks.length > 0) {
+                  const normalized = normalizeWebhookList(cfg.webhooks);
+                  state.webhooksCache = normalized;
+                  await this.saveEncryptedWebhooksLocal(normalized);
+                } else if (cfg.discordWebhookUrl) {
+                  const normalized = normalizeWebhookList([{ name: 'Webhook 1', url: cfg.discordWebhookUrl }]);
+                  state.webhooksCache = normalized;
+                  await this.saveEncryptedWebhooksLocal(normalized);
+                }
+              }
+            } catch (cfgErr) {
+              CloudBridge.handleFirestoreError(cfgErr, OperationType.GET, 'config/discord', sdk);
+            }
+
+            setSyncState('cloud', '');
+          } catch (err) {
+            CloudBridge.handleFirestoreError(err, OperationType.LIST, 'reports', sdk);
+            setSyncState('error', 'No se pudo leer la nube');
+          }
+        },
+
+        attachFirestoreListeners(sdk) {
+          CloudBridge.clearListeners();
+          const { collection, query, limit, onSnapshot } = sdk.fsMod;
+          const rUnsub = onSnapshot(
+            query(collection(sdk.db, 'reports'), limit(150)),
+            function (snap) {
+              const cloudReports = snap.docs.map(function (d) {
+                const x = d.data();
+                return normalizeStoredReport({
+                  id: x.id || d.id,
+                  player: x.player,
+                  pb: x.pb,
+                  server: x.server,
+                  type: x.type,
+                  severity: x.severity,
+                  reason: x.reason,
+                  evidence: Array.isArray(x.evidenceMeta) ? x.evidenceMeta : [],
+                  notes: x.notes || '',
+                  staffAlias: x.staffAlias,
+                  createdByUid: x.createdByUid || '',
+                  createdAt: tsToIso(x.createdAt),
+                  discordSent: !!x.discordSent,
+                  pendingSync: false
+                });
+              });
+              const pendingReports = state.reports.filter(function (r) { return r.pendingSync; });
+              const byId = new Map();
+              cloudReports.forEach(function (r) { byId.set(r.id, r); });
+              pendingReports.forEach(function (r) { if (!byId.has(r.id)) byId.set(r.id, r); });
+              state.reports = Array.from(byId.values()).sort(function (a, b) {
+                return new Date(b.createdAt) - new Date(a.createdAt);
+              });
+              LocalVault.set(STORAGE_KEYS.reports, state.reports);
+              LocalVault.set(STORAGE_KEYS.players, buildPlayersSnapshotFromReports(state.reports));
+              renderNav();
+              if (state.activeTab === 'history') renderHistoryView();
+              if (state.activeTab === 'players') renderPlayersView();
+              if (state.activeTab === 'new') renderNewSummary();
+              setSyncState('cloud', '');
+            },
+            function (err) {
+              CloudBridge.handleFirestoreError(err, OperationType.LIST, 'reports', sdk);
+              setSyncState('error', 'Error de escucha en nube');
+            }
+          );
+          CloudBridge._unsubs.push(rUnsub);
+        },
+
+        async writeReportToCloud(sdk, report) {
+          const { doc, setDoc, getDoc, serverTimestamp } = sdk.fsMod;
+          const uidVal = sdk.auth.currentUser.uid;
+          const normPb = normalizePb(report.pb);
+          const pbDocId = pbToDocId(normPb);
+          const safeEvidenceMeta = (report.evidence || []).slice(0, MAX_EVIDENCE_FILES).map(function (ev) {
+            return {
+              name: String(ev.name || 'archivo').slice(0, 80),
+              kind: ev.kind === 'video' ? 'video' : 'image',
+              mime: String(ev.mime || '').slice(0, 60)
+            };
+          });
+          await setDoc(doc(sdk.db, 'reports', report.id), {
+            id: report.id,
+            player: String(report.player || '').slice(0, 64),
+            pb: normPb,
+            pbDocId: pbDocId,
+            server: String(report.server || '').slice(0, 64),
+            type: report.type,
+            severity: report.severity,
+            reason: String(report.reason || '').slice(0, 1000),
+            notes: String(report.notes || '').slice(0, 800),
+            evidenceCount: safeEvidenceMeta.length,
+            evidenceMeta: safeEvidenceMeta,
+            staffAlias: String(report.staffAlias || '-').slice(0, 24),
+            createdByUid: uidVal,
+            discordSent: !!report.discordSent,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp()
+          });
+          // Actualizar contador en coleccion players/{pbDocId}
+          if (pbDocId && !validatePbFormat(normPb)) {
+            const pRef = doc(sdk.db, 'players', pbDocId);
+            const pSnap = await getDoc(pRef);
+            const nextCount = pSnap.exists() ? ((Number(pSnap.data().totalReports) || 0) + 1) : 1;
+            await setDoc(pRef, {
+              pb: normPb,
+              pbDocId: pbDocId,
+              lastPlayer: String(report.player || '-').slice(0, 64),
+              lastAlias: String(report.staffAlias || '-').slice(0, 24),
+              lastSeverity: report.severity || 'Leve',
+              totalReports: nextCount,
+              updatedByUid: uidVal,
+              updatedAt: serverTimestamp()
+            });
+          }
         },
 
         async addReport(report) {
-          state.reports.unshift(report);
-          try {
-            writeJson(STORAGE_KEYS.reports, state.reports);
-          } catch (e) {
-            // Si alguna imagen base64 llena localStorage, guardar metadata ligera sin perder el registro
-            const lite = state.reports.map(function (r) {
-              return Object.assign({}, r, {
-                evidence: (r.evidence || []).map(function (ev) {
-                  return { name: ev.name, kind: ev.kind, mime: ev.mime, dataUrl: '' };
-                })
-              });
-            });
-            writeJson(STORAGE_KEYS.reports, lite);
-          }
-          if (CLOUD_CONFIG.mode === 'supabase' && CLOUD_CONFIG.supabaseUrl && state.session && state.session.accessToken) {
+          const clean = normalizeStoredReport(Object.assign({}, report, { pendingSync: true }));
+          state.reports.unshift(clean);
+          await LocalVault.set(STORAGE_KEYS.reports, state.reports);
+          await LocalVault.set(STORAGE_KEYS.players, buildPlayersSnapshotFromReports(state.reports));
+
+          const sdk = await CloudBridge.ensure();
+          if (CloudBridge.isReady(sdk)) {
             try {
-              await fetch(CLOUD_CONFIG.supabaseUrl + '/rest/v1/reports', {
-                method: 'POST',
-                headers: {
-                  'Content-Type': 'application/json',
-                  apikey: CLOUD_CONFIG.supabaseAnonKey,
-                  Authorization: 'Bearer ' + state.session.accessToken
-                },
-                body: JSON.stringify({
-                  player: report.player,
-                  pb: report.pb,
-                  server: report.server,
-                  type: report.type,
-                  severity: report.severity,
-                  reason: report.reason,
-                  evidence: (report.evidence || []).map(function (ev) { return { name: ev.name, kind: ev.kind, mime: ev.mime }; }),
-                  notes: report.notes,
-                  staff_alias: report.staffAlias,
-                  discord_sent: report.discordSent
-                })
-              });
-            } catch (e) { /* fallback ya persistido en localStorage */ }
+              await this.writeReportToCloud(sdk, clean);
+              clean.pendingSync = false;
+              await LocalVault.set(STORAGE_KEYS.reports, state.reports);
+              setSyncState('cloud', '');
+              return;
+            } catch (err) {
+              CloudBridge.handleFirestoreError(err, OperationType.CREATE, 'reports/' + clean.id, sdk);
+              setSyncState('error', 'Guardado en cola local');
+            }
+          } else {
+            setSyncState('offline', 'Guardado en cola local');
           }
+          await LocalVault.enqueue({ type: 'add_report', id: clean.id, payload: clean });
+          setSyncState(navigator.onLine ? 'error' : 'offline', 'Pendiente de sincronizar');
         },
 
         async deleteReport(id) {
@@ -2759,64 +3454,331 @@
             throw new Error('Solo ADMIN o el autor puede eliminar este reporte.');
           }
           state.reports = state.reports.filter(function (r) { return r.id !== id; });
-          writeJson(STORAGE_KEYS.reports, state.reports);
+          await LocalVault.set(STORAGE_KEYS.reports, state.reports);
+          await LocalVault.set(STORAGE_KEYS.players, buildPlayersSnapshotFromReports(state.reports));
+
+          const sdk = await CloudBridge.ensure();
+          if (CloudBridge.isReady(sdk)) {
+            try {
+              const { doc, deleteDoc, getDoc, setDoc, serverTimestamp } = sdk.fsMod;
+              await deleteDoc(doc(sdk.db, 'reports', id));
+              const pbDocId = pbToDocId(target.pb);
+              if (pbDocId && !validatePbFormat(target.pb)) {
+                const pRef = doc(sdk.db, 'players', pbDocId);
+                const pSnap = await getDoc(pRef);
+                if (pSnap.exists()) {
+                  const nextTotal = Math.max(0, (Number(pSnap.data().totalReports) || 1) - 1);
+                  await setDoc(pRef, {
+                    pb: normalizePb(target.pb),
+                    pbDocId: pbDocId,
+                    lastPlayer: pSnap.data().lastPlayer || target.player || '-',
+                    lastAlias: pSnap.data().lastAlias || target.staffAlias || '-',
+                    lastSeverity: pSnap.data().lastSeverity || target.severity || 'Leve',
+                    totalReports: nextTotal,
+                    updatedByUid: sdk.auth.currentUser.uid,
+                    updatedAt: serverTimestamp()
+                  });
+                }
+              }
+              setSyncState('cloud', '');
+              return;
+            } catch (err) {
+              CloudBridge.handleFirestoreError(err, OperationType.DELETE, 'reports/' + id, sdk);
+            }
+          }
+          await LocalVault.enqueue({ type: 'delete_report', id: id, pb: target.pb });
+          setSyncState(navigator.onLine ? 'error' : 'offline', 'Eliminación en cola');
         },
 
         async saveDraft(draft) {
-          const idx = state.drafts.findIndex(function (d) { return d.id === draft.id; });
-          if (idx >= 0) state.drafts[idx] = draft;
-          else state.drafts.unshift(draft);
+          const clean = normalizeStoredDraft(Object.assign({}, draft, { pendingSync: true }));
+          const idx = state.drafts.findIndex(function (d) { return d.id === clean.id; });
+          if (idx >= 0) state.drafts[idx] = clean;
+          else state.drafts.unshift(clean);
           state.drafts.sort(function (a, b) { return new Date(b.updatedAt) - new Date(a.updatedAt); });
-          try {
-            writeJson(STORAGE_KEYS.drafts, state.drafts);
-          } catch (e) {
-            const lite = state.drafts.map(function (d) {
-              return Object.assign({}, d, {
-                evidence: (d.evidence || []).map(function (ev) { return { name: ev.name, kind: ev.kind, mime: ev.mime, dataUrl: '' }; })
+          await LocalVault.set(STORAGE_KEYS.drafts, state.drafts);
+
+          const sdk = await CloudBridge.ensure();
+          if (CloudBridge.isReady(sdk)) {
+            try {
+              const { doc, setDoc, serverTimestamp } = sdk.fsMod;
+              await setDoc(doc(sdk.db, 'drafts', clean.id), {
+                id: clean.id,
+                player: String(clean.player || '').slice(0, 64),
+                pb: String(clean.pb || '').slice(0, 64),
+                server: String(clean.server || '').slice(0, 64),
+                type: clean.type,
+                severity: clean.severity,
+                reason: String(clean.reason || '').slice(0, 1000),
+                notes: String(clean.notes || '').slice(0, 800),
+                evidenceCount: (clean.evidence || []).length,
+                staffAlias: String(clean.staffAlias || '-').slice(0, 24),
+                createdByUid: sdk.auth.currentUser.uid,
+                updatedAt: serverTimestamp()
               });
-            });
-            writeJson(STORAGE_KEYS.drafts, lite);
+              clean.pendingSync = false;
+              await LocalVault.set(STORAGE_KEYS.drafts, state.drafts);
+              setSyncState('cloud', '');
+              return;
+            } catch (err) {
+              CloudBridge.handleFirestoreError(err, OperationType.WRITE, 'drafts/' + clean.id, sdk);
+            }
           }
+          await LocalVault.enqueue({ type: 'save_draft', id: clean.id, payload: clean });
+          setSyncState(navigator.onLine ? 'error' : 'offline', 'Borrador en cola');
         },
 
         async deleteDraft(id) {
           state.drafts = state.drafts.filter(function (d) { return d.id !== id; });
-          writeJson(STORAGE_KEYS.drafts, state.drafts);
+          await LocalVault.set(STORAGE_KEYS.drafts, state.drafts);
+
+          const sdk = await CloudBridge.ensure();
+          if (CloudBridge.isReady(sdk)) {
+            try {
+              const { doc, deleteDoc } = sdk.fsMod;
+              await deleteDoc(doc(sdk.db, 'drafts', id));
+              setSyncState('cloud', '');
+              return;
+            } catch (err) {
+              CloudBridge.handleFirestoreError(err, OperationType.DELETE, 'drafts/' + id, sdk);
+            }
+          }
+          await LocalVault.enqueue({ type: 'delete_draft', id: id });
+        },
+
+        async flushSyncQueue() {
+          if (CloudBridge._flushing) return;
+          const sdk = await CloudBridge.ensure();
+          if (!CloudBridge.isReady(sdk)) return;
+          const queue = await LocalVault.readQueue();
+          state.syncQueueCount = queue.length;
+          if (queue.length === 0) return;
+
+          CloudBridge._flushing = true;
+          let okCount = 0;
+          try {
+            const { doc, setDoc, deleteDoc, serverTimestamp } = sdk.fsMod;
+            for (let i = 0; i < queue.length; i++) {
+              const item = queue[i];
+              try {
+                if (item.type === 'add_report' && item.payload) {
+                  await this.writeReportToCloud(sdk, item.payload);
+                  const found = state.reports.find(function (r) { return r.id === item.id; });
+                  if (found) found.pendingSync = false;
+                } else if (item.type === 'delete_report' && item.id) {
+                  await deleteDoc(doc(sdk.db, 'reports', item.id));
+                } else if (item.type === 'save_draft' && item.payload) {
+                  const d = item.payload;
+                  await setDoc(doc(sdk.db, 'drafts', d.id), {
+                    id: d.id,
+                    player: String(d.player || '').slice(0, 64),
+                    pb: String(d.pb || '').slice(0, 64),
+                    server: String(d.server || '').slice(0, 64),
+                    type: d.type,
+                    severity: d.severity,
+                    reason: String(d.reason || '').slice(0, 1000),
+                    notes: String(d.notes || '').slice(0, 800),
+                    evidenceCount: (d.evidence || []).length,
+                    staffAlias: String(d.staffAlias || '-').slice(0, 24),
+                    createdByUid: sdk.auth.currentUser.uid,
+                    updatedAt: serverTimestamp()
+                  });
+                  const fd = state.drafts.find(function (x) { return x.id === item.id; });
+                  if (fd) fd.pendingSync = false;
+                } else if (item.type === 'delete_draft' && item.id) {
+                  await deleteDoc(doc(sdk.db, 'drafts', item.id));
+                } else if (item.type === 'save_config' && isOwner() && Array.isArray(item.payload)) {
+                  await this.writeWebhooksCloud(sdk, item.payload);
+                }
+                await LocalVault.dequeue(item.qid);
+                okCount += 1;
+              } catch (itemErr) {
+                console.error('Sync item failed:', item.type, itemErr);
+              }
+            }
+            await LocalVault.set(STORAGE_KEYS.reports, state.reports);
+            await LocalVault.set(STORAGE_KEYS.drafts, state.drafts);
+            if (okCount > 0) {
+              showToast('Sincronizados ' + okCount + ' cambios en la nube.', 'success');
+              setSyncState('cloud', '');
+            }
+          } finally {
+            CloudBridge._flushing = false;
+          }
+        },
+
+        async saveEncryptedWebhooksLocal(list) {
+          const normalized = normalizeWebhookList(list);
+          state.webhooksCache = normalized;
+          const packed = await CryptoVault.encrypt(JSON.stringify(normalized));
+          await LocalVault.set(STORAGE_KEYS.webhooksEnc, packed);
+          // Eliminar cualquier copia en texto plano antigua
+          localStorage.removeItem(STORAGE_KEYS.webhooks);
+          localStorage.removeItem(STORAGE_KEYS.webhook);
+        },
+
+        async loadEncryptedWebhooksLocal() {
+          const packed = await LocalVault.get(STORAGE_KEYS.webhooksEnc, '');
+          if (packed) {
+            try {
+              const json = await CryptoVault.decrypt(packed);
+              if (json) return normalizeWebhookList(JSON.parse(json));
+            } catch (e) {}
+          }
+          // Migracion unica desde copias antiguas en texto plano
+          const legacyList = readJson(STORAGE_KEYS.webhooks, null);
+          const legacySingle = String(localStorage.getItem(STORAGE_KEYS.webhook) || '').trim();
+          if (Array.isArray(legacyList) && legacyList.some(function (w) { return w && w.url; })) {
+            const norm = normalizeWebhookList(legacyList);
+            await this.saveEncryptedWebhooksLocal(norm);
+            return norm;
+          }
+          if (legacySingle) {
+            const norm = normalizeWebhookList([{ name: 'Webhook 1', url: legacySingle }]);
+            await this.saveEncryptedWebhooksLocal(norm);
+            return norm;
+          }
+          return normalizeWebhookList([]);
         },
 
         readWebhooksInternal() {
-          const saved = readJson(STORAGE_KEYS.webhooks, null);
-          const list = [];
-          for (let i = 0; i < WEBHOOK_SLOTS; i++) {
-            const item = Array.isArray(saved) && saved[i] ? saved[i] : null;
-            list.push({
-              name: item && item.name ? String(item.name).slice(0, 32) : 'Webhook ' + (i + 1),
-              url: item && item.url ? String(item.url).trim() : ''
-            });
-          }
-          // Migracion automatica desde webhook unico anterior
-          if (!list.some(function (w) { return w.url; })) {
-            const legacy = String(localStorage.getItem(STORAGE_KEYS.webhook) || '').trim();
-            if (legacy) list[0].url = legacy;
-          }
-          return list;
+          return normalizeWebhookList(state.webhooksCache);
         },
 
-        saveWebhooksOwner(list) {
-          if (!isOwner()) throw new Error('Acceso exclusivo del owner.');
-          const normalized = [];
-          for (let i = 0; i < WEBHOOK_SLOTS; i++) {
-            const item = list[i] || {};
-            normalized.push({
-              name: String(item.name || ('Webhook ' + (i + 1))).trim().slice(0, 32) || ('Webhook ' + (i + 1)),
-              url: String(item.url || '').trim()
-            });
+        async fetchCloudWebhooksIfNeeded() {
+          const localActive = this.readWebhooksInternal().filter(function (w) { return isValidWebhookUrl(w.url); });
+          if (localActive.length > 0) return localActive;
+          const sdk = await CloudBridge.ensure();
+          if (!CloudBridge.isReady(sdk)) return [];
+          try {
+            const { doc, getDoc } = sdk.fsMod;
+            const snap = await getDoc(doc(sdk.db, 'config', 'discord'));
+            if (snap.exists()) {
+              const cfg = snap.data();
+              const norm = normalizeWebhookList(
+                Array.isArray(cfg.webhooks) && cfg.webhooks.length > 0
+                  ? cfg.webhooks
+                  : (cfg.discordWebhookUrl ? [{ name: 'Webhook 1', url: cfg.discordWebhookUrl }] : [])
+              );
+              await this.saveEncryptedWebhooksLocal(norm);
+              return norm.filter(function (w) { return isValidWebhookUrl(w.url); });
+            }
+          } catch (err) {
+            CloudBridge.handleFirestoreError(err, OperationType.GET, 'config/discord', sdk);
           }
-          writeJson(STORAGE_KEYS.webhooks, normalized);
-          // Limpiar clave heredada si ya se guardo la lista
-          localStorage.removeItem(STORAGE_KEYS.webhook);
+          return [];
+        },
+
+        async writeWebhooksCloud(sdk, normalized) {
+          const { doc, setDoc, serverTimestamp } = sdk.fsMod;
+          const active = normalized.filter(function (w) { return isValidWebhookUrl(w.url); });
+          await setDoc(doc(sdk.db, 'config', 'discord'), {
+            discordWebhookUrl: active.length > 0 ? active[0].url : '',
+            webhooks: normalized.map(function (w, i) {
+              return { name: String(w.name || ('Webhook ' + (i + 1))).slice(0, 32), url: String(w.url || '').slice(0, 300) };
+            }),
+            activeCount: active.length,
+            status: active.length > 0 ? 'connected' : 'disconnected',
+            updatedByUid: sdk.auth.currentUser.uid,
+            updatedAt: serverTimestamp()
+          });
+        },
+
+        async saveWebhooksOwner(list) {
+          if (!isOwner()) throw new Error('Acceso exclusivo del owner.');
+          const normalized = normalizeWebhookList(list);
+          await this.saveEncryptedWebhooksLocal(normalized);
+
+          const sdk = await CloudBridge.ensure();
+          if (CloudBridge.isReady(sdk)) {
+            try {
+              await this.writeWebhooksCloud(sdk, normalized);
+              setSyncState('cloud', '');
+              return { cloudSaved: true };
+            } catch (err) {
+              CloudBridge.handleFirestoreError(err, OperationType.WRITE, 'config/discord', sdk);
+            }
+          }
+          await LocalVault.enqueue({ type: 'save_config', id: 'discord', payload: normalized });
+          setSyncState(navigator.onLine ? 'error' : 'offline', 'Webhook en cola');
+          return { cloudSaved: false };
+        },
+
+        async exportFullBackupOwner() {
+          if (!isOwner()) throw new Error('Acceso exclusivo del owner.');
+          const localUsers = await LocalVault.get(STORAGE_KEYS.users, []);
+          const staffSanitized = state.staffUsers.length > 0
+            ? state.staffUsers
+            : (Array.isArray(localUsers) ? localUsers.map(function (u) {
+                return { uid: u.uid || ('local_' + u.key), alias: u.alias, aliasKey: u.key, role: u.role || 'staff', createdAt: u.createdAt || '' };
+              }) : []);
+          const webhooks = this.readWebhooksInternal();
+          return {
+            app: 'FMA Staff',
+            backupType: 'full_owner_backup_v4',
+            exportedAt: new Date().toISOString(),
+            reports: state.reports,
+            drafts: state.drafts,
+            players: buildPlayersSnapshotFromReports(state.reports),
+            staff_users: staffSanitized,
+            config: {
+              webhooks: webhooks,
+              status: webhooks.some(function (w) { return isValidWebhookUrl(w.url); }) ? 'connected' : 'disconnected',
+              updatedAt: new Date().toISOString()
+            }
+          };
+        },
+
+        async restoreFullBackupOwner(parsed) {
+          if (!isOwner()) throw new Error('Acceso exclusivo del owner.');
+          if (!parsed || typeof parsed !== 'object') throw new Error('Archivo de respaldo inválido.');
+          if (Array.isArray(parsed.reports)) {
+            state.reports = parsed.reports.map(normalizeStoredReport).sort(function (a, b) {
+              return new Date(b.createdAt) - new Date(a.createdAt);
+            });
+            await LocalVault.set(STORAGE_KEYS.reports, state.reports);
+            await LocalVault.set(STORAGE_KEYS.players, buildPlayersSnapshotFromReports(state.reports));
+          }
+          if (Array.isArray(parsed.drafts)) {
+            state.drafts = parsed.drafts.map(normalizeStoredDraft).sort(function (a, b) {
+              return new Date(b.updatedAt) - new Date(a.updatedAt);
+            });
+            await LocalVault.set(STORAGE_KEYS.drafts, state.drafts);
+          }
+          if (Array.isArray(parsed.staff_users)) {
+            state.staffUsers = parsed.staff_users;
+            await LocalVault.set(STORAGE_KEYS.staffList, state.staffUsers);
+          }
+          if (parsed.config && Array.isArray(parsed.config.webhooks)) {
+            await this.saveWebhooksOwner(parsed.config.webhooks);
+          }
+          const sdk = await CloudBridge.ensure();
+          if (CloudBridge.isReady(sdk)) {
+            for (let i = 0; i < state.reports.length; i++) {
+              try {
+                await this.writeReportToCloud(sdk, state.reports[i]);
+                state.reports[i].pendingSync = false;
+              } catch (e) {}
+            }
+            await LocalVault.set(STORAGE_KEYS.reports, state.reports);
+            setSyncState('cloud', 'Respaldo restaurado');
+          } else {
+            setSyncState('offline', 'Respaldo restaurado localmente');
+          }
         }
       };
+
+      function normalizeWebhookList(saved) {
+        const list = [];
+        for (let i = 0; i < WEBHOOK_SLOTS; i++) {
+          const item = Array.isArray(saved) && saved[i] ? saved[i] : null;
+          list.push({
+            name: item && item.name ? String(item.name).trim().slice(0, 32) : 'Webhook ' + (i + 1),
+            url: item && item.url ? String(item.url).trim() : ''
+          });
+        }
+        return list;
+      }
 
       function normalizeStoredReport(r) {
         return {
@@ -2831,7 +3793,8 @@
           notes: String(r.notes || ''),
           staffAlias: String(r.staffAlias || '-'),
           createdAt: r.createdAt || new Date().toISOString(),
-          discordSent: !!r.discordSent
+          discordSent: !!r.discordSent,
+          pendingSync: !!r.pendingSync
         };
       }
 
@@ -2847,7 +3810,8 @@
           evidence: Array.isArray(d.evidence) ? d.evidence.slice(0, MAX_EVIDENCE_FILES) : [],
           notes: String(d.notes || ''),
           staffAlias: String(d.staffAlias || '-'),
-          updatedAt: d.updatedAt || new Date().toISOString()
+          updatedAt: d.updatedAt || new Date().toISOString(),
+          pendingSync: !!d.pendingSync
         };
       }
 
@@ -3051,9 +4015,7 @@
       }
 
       async function sendReportToWebhook(report, rawFiles) {
-        const active = DataStore.readWebhooksInternal().filter(function (w) {
-          return isValidWebhookUrl(w.url);
-        });
+        const active = await DataStore.fetchCloudWebhooksIfNeeded();
         if (active.length === 0) {
           return { sent: false, reason: 'unconfigured', okCount: 0, total: 0 };
         }
@@ -3489,7 +4451,7 @@
           return (
             '<tr class="clickable" data-report-id="' + escapeHtml(r.id) + '">' +
             '<td data-label="Fecha" class="mono" style="white-space:nowrap;">' + escapeHtml(formatDate(r.createdAt)) + '</td>' +
-            '<td data-label="Jugador"><div class="td-stack"><span class="td-strong">' + escapeHtml(r.player) + '</span><div class="row-meta"><button type="button" class="pb-copy-btn" data-copy-pb="' + escapeHtml(normalizePb(r.pb)) + '">' + escapeHtml(normalizePb(r.pb)) + iconSvg('copy', 12) + '</button></div></div></td>' +
+            '<td data-label="Jugador"><div class="td-stack"><span class="td-strong">' + escapeHtml(r.player) + '</span><div class="row-meta"><button type="button" class="pb-copy-btn" data-copy-pb="' + escapeHtml(normalizePb(r.pb)) + '">' + escapeHtml(normalizePb(r.pb)) + iconSvg('copy', 12) + '</button></div>' + (r.pendingSync ? '<span class="sync-pending-tag">Pendiente de sincronizar</span>' : '') + '</div></td>' +
             '<td data-label="Servidor">' + escapeHtml(r.server) + '</td>' +
             '<td data-label="Tipo">' + escapeHtml(r.type) + '</td>' +
             '<td data-label="Gravedad"><span class="sev-text ' + escapeHtml(r.severity) + '">' + escapeHtml(r.severity) + '</span></td>' +
@@ -3799,6 +4761,7 @@
             (evCount > 0 ? '<span>·</span><span>' + evCount + ' prueba(s)</span>' : '') +
             (prevCount > 0 ? '<span>·</span><span class="sev-text Media">' + prevCount + ' previo(s)</span>' : '') +
             (pbErr ? '<span>·</span><span class="sev-text Grave">PB inválido</span>' : '') +
+            (d.pendingSync ? '<span>·</span><span class="sync-pending-tag">Pendiente de sincronizar</span>' : '') +
             '</div>' +
             '<p class="draft-reason">' + escapeHtml(d.reason || 'Sin motivo escrito todavía.') + '</p>' +
             '</div>' +
@@ -3940,6 +4903,15 @@
           );
         }).join('');
 
+        const syncLabel = state.syncStatus === 'cloud'
+          ? 'Sincronizado en nube'
+          : (state.syncStatus === 'error' ? 'Error de sincronización' : 'Guardado local (sin conexión)');
+        const syncIcon = state.syncStatus === 'cloud' ? 'check' : 'alert';
+        const syncMetaParts = [];
+        if (state.syncQueueCount > 0) syncMetaParts.push('Pendientes de sincronizar: ' + state.syncQueueCount);
+        if (state.lastSyncAt) syncMetaParts.push('Última sync: ' + formatDate(state.lastSyncAt));
+        if (state.syncDetail) syncMetaParts.push(state.syncDetail);
+
         container.innerHTML =
           '<div class="view-header">' +
           '<h2 class="view-title">Conexión Discord</h2>' +
@@ -3960,6 +4932,23 @@
           '<button type="button" class="btn btn-secondary" id="btn-test-all">Probar todos</button>' +
           '</div>' +
           '</form>' +
+
+          '<div class="sync-card">' +
+          '<div class="sync-card-head">' +
+          '<h3 class="sync-card-title">Guardado extremo</h3>' +
+          '<span id="sync-state-badge" class="sync-state-badge ' + escapeHtml(state.syncStatus) + '">' + iconSvg(syncIcon, 14) + '<span>' + syncLabel + '</span></span>' +
+          '</div>' +
+          '<div class="sync-meta-row">' +
+          '<span id="sync-meta-info">' + escapeHtml(syncMetaParts.join(' · ') || 'Triple capa activa: nube, caché local y respaldo JSON') + '</span>' +
+          '<span class="mono">' + state.reports.length + ' reportes · ' + state.staffUsers.length + ' staff</span>' +
+          '</div>' +
+          '<div class="sync-actions">' +
+          '<button type="button" class="btn btn-secondary btn-sm" id="btn-sync-now">Sincronizar ahora</button>' +
+          '<button type="button" class="btn btn-ghost btn-sm" id="btn-owner-export-full">Exportar respaldo completo (.json)</button>' +
+          '<label class="btn btn-ghost btn-sm" for="inp-owner-restore-full" style="cursor:pointer;">Restaurar respaldo (.json)</label>' +
+          '<input id="inp-owner-restore-full" type="file" accept="application/json,.json" class="sr-only" />' +
+          '</div>' +
+          '</div>' +
           '</div>';
 
         function collectSlots() {
@@ -4054,7 +5043,7 @@
           }
         });
 
-        container.querySelector('#discord-webhook-form').addEventListener('submit', function (e) {
+        container.querySelector('#discord-webhook-form').addEventListener('submit', async function (e) {
           e.preventDefault();
           const list = collectSlots();
           for (let i = 0; i < list.length; i++) {
@@ -4063,9 +5052,63 @@
               return;
             }
           }
-          DataStore.saveWebhooksOwner(list);
+          const res = await DataStore.saveWebhooksOwner(list);
           renderOwnerDiscordPanel();
-          showToast('Webhooks guardados.', 'success');
+          showToast(res.cloudSaved ? 'Webhooks guardados en nube y caché cifrada.' : 'Webhooks guardados en caché cifrada.', 'success');
+        });
+
+        container.querySelector('#btn-sync-now').addEventListener('click', async function () {
+          const btn = container.querySelector('#btn-sync-now');
+          btn.disabled = true;
+          try {
+            await DataStore.flushSyncQueue();
+            const sdk = await CloudBridge.ensure();
+            if (CloudBridge.isReady(sdk)) {
+              await DataStore.syncFromFirestore(sdk);
+              renderNav();
+              renderOwnerDiscordPanel();
+              showToast('Sincronizado con la nube.', 'success');
+            } else {
+              setSyncState('offline', 'Inicia sesión con conexión para sincronizar');
+              showToast('Sin conexión a la nube.', 'info');
+            }
+          } finally {
+            btn.disabled = false;
+          }
+        });
+
+        container.querySelector('#btn-owner-export-full').addEventListener('click', async function () {
+          try {
+            const payload = await DataStore.exportFullBackupOwner();
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'fma-staff-full-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+            showToast('Respaldo completo exportado.', 'success');
+          } catch (err) {
+            showToast(err.message || 'No se pudo exportar.', 'error');
+          }
+        });
+
+        container.querySelector('#inp-owner-restore-full').addEventListener('change', async function (e) {
+          const file = e.target.files && e.target.files[0];
+          e.target.value = '';
+          if (!file) return;
+          try {
+            const text = await file.text();
+            const parsed = JSON.parse(text);
+            await DataStore.restoreFullBackupOwner(parsed);
+            renderNav();
+            renderOwnerDiscordPanel();
+            showToast('Respaldo restaurado correctamente.', 'success');
+          } catch (err) {
+            showToast('No se pudo restaurar: ' + err.message, 'error');
+          }
         });
       }
 
@@ -4171,9 +5214,24 @@
           }
         });
 
-        document.getElementById('logout-btn').addEventListener('click', function () {
-          AuthService.logout();
+        document.getElementById('logout-btn').addEventListener('click', async function () {
+          await AuthService.logout();
           enterAuthScreen();
+        });
+
+        window.addEventListener('online', async function () {
+          if (!state.session) return;
+          await DataStore.flushSyncQueue();
+          const sdk = await CloudBridge.ensure();
+          if (CloudBridge.isReady(sdk)) {
+            await DataStore.syncFromFirestore(sdk);
+            renderNav();
+            if (state.activeTab === 'discord') renderOwnerDiscordPanel();
+          }
+        });
+
+        window.addEventListener('offline', function () {
+          setSyncState('offline', 'Sin internet');
         });
 
         // Modals

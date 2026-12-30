@@ -1,0 +1,269 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwnerEmail() {
+      return isSignedIn() && (
+        (request.auth.token.email == 'tvmateo83@gmail.com' && request.auth.token.email_verified == true) ||
+        request.auth.token.email == 'admin@fma.local'
+      );
+    }
+
+    function isOwner() {
+      return isOwnerEmail() || (
+        isSignedIn() &&
+        exists(/databases/$(database)/documents/staff_users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/staff_users/$(request.auth.uid)).data.role == 'owner'
+      );
+    }
+
+    function isStaffOrOwner() {
+      return isOwner() || (
+        isSignedIn() &&
+        exists(/databases/$(database)/documents/staff_users/$(request.auth.uid))
+      );
+    }
+
+    function isValidPb(pb) {
+      return pb is string && pb.size() >= 6 && pb.size() <= 64 && pb.matches('^pb-[a-z0-9+/_\\-]+==$');
+    }
+
+    function isValidSanctionType(t) {
+      return t is string && t in ['Aviso', 'Sanción temporal', 'Ban permanente', 'Mutear'];
+    }
+
+    function isValidSeverity(s) {
+      return s is string && s in ['Leve', 'Media', 'Grave'];
+    }
+
+    function isValidStaffUser(data, uid) {
+      return data.keys().hasAll(['uid', 'alias', 'aliasKey', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'alias', 'aliasKey', 'role', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == uid && isValidId(data.uid)
+        && data.alias is string && data.alias.size() >= 2 && data.alias.size() <= 24
+        && data.aliasKey is string && data.aliasKey.size() >= 2 && data.aliasKey.size() <= 24 && data.aliasKey.matches('^[a-z0-9._\\-]+$')
+        && data.role is string && data.role in ['owner', 'staff']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidReport(data, reportId) {
+      return data.keys().hasAll(['id', 'player', 'pb', 'pbDocId', 'server', 'type', 'severity', 'reason', 'notes', 'evidenceCount', 'staffAlias', 'createdByUid', 'discordSent', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'player', 'pb', 'pbDocId', 'server', 'type', 'severity', 'reason', 'notes', 'evidenceCount', 'evidenceMeta', 'staffAlias', 'createdByUid', 'discordSent', 'createdAt', 'updatedAt'])
+        && data.id is string && data.id == reportId && isValidId(data.id)
+        && data.player is string && data.player.size() >= 1 && data.player.size() <= 64
+        && isValidPb(data.pb)
+        && data.pbDocId is string && isValidId(data.pbDocId)
+        && data.server is string && data.server.size() >= 1 && data.server.size() <= 64
+        && isValidSanctionType(data.type)
+        && isValidSeverity(data.severity)
+        && data.reason is string && data.reason.size() >= 1 && data.reason.size() <= 1000
+        && data.notes is string && data.notes.size() <= 800
+        && data.evidenceCount is int && data.evidenceCount >= 0 && data.evidenceCount <= 4
+        && (!('evidenceMeta' in data) || (data.evidenceMeta is list && data.evidenceMeta.size() <= 4 && (data.evidenceMeta.size() == 0 || data.evidenceMeta[0] is map)))
+        && data.staffAlias is string && data.staffAlias.size() >= 1 && data.staffAlias.size() <= 24
+        && data.createdByUid is string && isValidId(data.createdByUid)
+        && data.discordSent is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDraft(data, draftId) {
+      return data.keys().hasAll(['id', 'player', 'pb', 'server', 'type', 'severity', 'reason', 'notes', 'evidenceCount', 'staffAlias', 'createdByUid', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'player', 'pb', 'server', 'type', 'severity', 'reason', 'notes', 'evidenceCount', 'staffAlias', 'createdByUid', 'updatedAt'])
+        && data.id is string && data.id == draftId && isValidId(data.id)
+        && data.player is string && data.player.size() <= 64
+        && data.pb is string && data.pb.size() <= 64
+        && data.server is string && data.server.size() <= 64
+        && isValidSanctionType(data.type)
+        && isValidSeverity(data.severity)
+        && data.reason is string && data.reason.size() <= 1000
+        && data.notes is string && data.notes.size() <= 800
+        && data.evidenceCount is int && data.evidenceCount >= 0 && data.evidenceCount <= 4
+        && data.staffAlias is string && data.staffAlias.size() >= 1 && data.staffAlias.size() <= 24
+        && data.createdByUid is string && isValidId(data.createdByUid)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPlayerRecord(data, pbDocId) {
+      return data.keys().hasAll(['pb', 'pbDocId', 'lastPlayer', 'lastAlias', 'lastSeverity', 'totalReports', 'updatedByUid', 'updatedAt'])
+        && data.keys().hasOnly(['pb', 'pbDocId', 'lastPlayer', 'lastAlias', 'lastSeverity', 'totalReports', 'updatedByUid', 'updatedAt'])
+        && isValidPb(data.pb)
+        && data.pbDocId is string && data.pbDocId == pbDocId && isValidId(data.pbDocId)
+        && data.lastPlayer is string && data.lastPlayer.size() >= 1 && data.lastPlayer.size() <= 64
+        && data.lastAlias is string && data.lastAlias.size() >= 1 && data.lastAlias.size() <= 24
+        && isValidSeverity(data.lastSeverity)
+        && data.totalReports is int && data.totalReports >= 0 && data.totalReports <= 100000
+        && data.updatedByUid is string && isValidId(data.updatedByUid)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDiscordConfig(data) {
+      return data.keys().hasAll(['discordWebhookUrl', 'webhooks', 'activeCount', 'status', 'updatedByUid', 'updatedAt'])
+        && data.keys().hasOnly(['discordWebhookUrl', 'webhooks', 'activeCount', 'status', 'updatedByUid', 'updatedAt'])
+        && data.discordWebhookUrl is string && data.discordWebhookUrl.size() <= 300
+        && data.webhooks is list && data.webhooks.size() <= 5 && (data.webhooks.size() == 0 || data.webhooks[0] is map)
+        && data.activeCount is int && data.activeCount >= 0 && data.activeCount <= 5
+        && data.status is string && data.status in ['connected', 'disconnected']
+        && data.updatedByUid is string && isValidId(data.updatedByUid)
+        && data.updatedAt is timestamp;
+    }
+
+    // Startup connectivity check doc
+    match /test/connection {
+      allow get: if isSignedIn();
+      allow write: if false;
+    }
+
+    // staff_users: owner manages all; staff can read own profile and self-register strictly as role='staff'
+    match /staff_users/{uid} {
+      allow get: if isValidId(uid) && isSignedIn() && (request.auth.uid == uid || isOwner());
+      allow list: if isOwner();
+      allow create: if isSignedIn()
+        && isValidId(uid)
+        && isValidStaffUser(incoming(), uid)
+        && request.auth.uid == uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (isOwnerEmail() && incoming().role == 'owner') ||
+          (!isOwnerEmail() && incoming().role == 'staff' && incoming().aliasKey != 'admin')
+        );
+      allow update: if isSignedIn()
+        && isValidId(uid)
+        && isValidStaffUser(incoming(), uid)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isOwner() ||
+          (request.auth.uid == uid
+            && incoming().role == existing().role
+            && incoming().aliasKey == existing().aliasKey
+            && incoming().diff(existing()).affectedKeys().hasOnly(['alias', 'updatedAt']))
+        );
+      allow delete: if isValidId(uid) && isOwner();
+    }
+
+    // reports: shared history among authenticated staff & owner
+    match /reports/{reportId} {
+      allow get: if isValidId(reportId) && isStaffOrOwner();
+      allow list: if isStaffOrOwner() && resource.data.pb is string;
+      allow create: if isSignedIn()
+        && isValidId(reportId)
+        && isValidReport(incoming(), reportId)
+        && isStaffOrOwner()
+        && incoming().createdByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(reportId)
+        && isValidReport(incoming(), reportId)
+        && isStaffOrOwner()
+        && incoming().id == existing().id
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isOwner() ||
+          (existing().createdByUid == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['discordSent', 'notes', 'updatedAt']))
+        );
+      allow delete: if isValidId(reportId) && isStaffOrOwner() && (isOwner() || existing().createdByUid == request.auth.uid);
+    }
+
+    // drafts: shared pending reports among authenticated staff & owner
+    match /drafts/{draftId} {
+      allow get: if isValidId(draftId) && isStaffOrOwner();
+      allow list: if isStaffOrOwner() && resource.data.createdByUid is string;
+      allow create: if isSignedIn()
+        && isValidId(draftId)
+        && isValidDraft(incoming(), draftId)
+        && isStaffOrOwner()
+        && incoming().createdByUid == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(draftId)
+        && isValidDraft(incoming(), draftId)
+        && isStaffOrOwner()
+        && incoming().id == existing().id
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().updatedAt == request.time
+        && (
+          isOwner() ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['player', 'pb', 'server', 'type', 'severity', 'reason', 'notes', 'evidenceCount', 'staffAlias', 'updatedAt'])
+        );
+      allow delete: if isValidId(draftId) && isStaffOrOwner() && (isOwner() || existing().createdByUid == request.auth.uid);
+    }
+
+    // players: grouped summary by normalized PB (staff can only step totalReports by +1/-1)
+    match /players/{pbDocId} {
+      allow get: if isValidId(pbDocId) && isStaffOrOwner();
+      allow list: if isStaffOrOwner() && resource.data.totalReports is int;
+      allow create: if isSignedIn()
+        && isValidId(pbDocId)
+        && isValidPlayerRecord(incoming(), pbDocId)
+        && isStaffOrOwner()
+        && incoming().updatedByUid == request.auth.uid
+        && incoming().updatedAt == request.time
+        && (isOwner() || incoming().totalReports == 1);
+      allow update: if isSignedIn()
+        && isValidId(pbDocId)
+        && isValidPlayerRecord(incoming(), pbDocId)
+        && isStaffOrOwner()
+        && incoming().pb == existing().pb
+        && incoming().pbDocId == existing().pbDocId
+        && incoming().updatedByUid == request.auth.uid
+        && incoming().updatedAt == request.time
+        && (
+          isOwner() ||
+          (incoming().diff(existing()).affectedKeys().hasOnly(['lastPlayer', 'lastAlias', 'lastSeverity', 'totalReports', 'updatedByUid', 'updatedAt'])
+            && (incoming().totalReports == existing().totalReports + 1 || incoming().totalReports == existing().totalReports - 1))
+        );
+      allow delete: if isValidId(pbDocId) && isOwner();
+    }
+
+    // config: owner exclusively writes/lists/deletes; staff can only get exact doc 'discord' silently to send reports
+    match /config/{configId} {
+      allow get: if isValidId(configId) && (isOwner() || (configId == 'discord' && isStaffOrOwner()));
+      allow list: if isOwner();
+      allow create: if isSignedIn()
+        && isValidId(configId)
+        && configId == 'discord'
+        && isValidDiscordConfig(incoming())
+        && isOwner()
+        && incoming().updatedByUid == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(configId)
+        && configId == 'discord'
+        && isValidDiscordConfig(incoming())
+        && isOwner()
+        && incoming().updatedByUid == request.auth.uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['discordWebhookUrl', 'webhooks', 'activeCount', 'status', 'updatedByUid', 'updatedAt']);
+      allow delete: if isValidId(configId) && isOwner();
+    }
+  }
+}
