@@ -1,7 +1,7 @@
 # Security Spec — FMA Staff (Guardado Extremo)
 
 ## Data Invariants
-1. Solo usuarios autenticados con perfil en `staff_users/{uid}` (o correo propietario `admin@fma.local` / `tvmateo83@gmail.com` verificado) pueden acceder a los datos operativos.
+1. Solo usuarios autenticados con perfil en `staff_users/{uid}` (o correo propietario `uset1577@gmail.com` verificado) pueden acceder a los datos operativos.
 2. En `staff_users/{uid}`, un usuario común jamás puede asignarse ni escalar a `role: "owner"`.
 3. No se almacenan contraseñas ni correos personales reales en Firestore (`staff_users` guarda solo `uid`, `alias`, `aliasKey`, `role`, `createdAt`, `updatedAt`).
 4. `reports/{reportId}` y `drafts/{draftId}` validan `createdByUid == request.auth.uid`, tipos estrictos y longitudes máximas para impedir poison attacks y campos sombra.

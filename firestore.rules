@@ -24,10 +24,9 @@ service cloud.firestore {
     }
 
     function isOwnerEmail() {
-      return isSignedIn() && (
-        (request.auth.token.email == 'tvmateo83@gmail.com' && request.auth.token.email_verified == true) ||
-        request.auth.token.email == 'admin@fma.local'
-      );
+      return isSignedIn() &&
+        request.auth.token.email == 'uset1577@gmail.com' &&
+        request.auth.token.email_verified == true;
     }
 
     function isOwner() {
