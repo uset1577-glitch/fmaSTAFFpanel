@@ -207,6 +207,10 @@ function parseIdList(raw: string | undefined): string[] {
     });
 }
 
+export function getOwnerDiscordIds(): string[] {
+  return parseIdList(process.env['DISCORD_OWNER_USER_ID']);
+}
+
 function buildDiscordAvatar(userId: string, avatarHash: string | null | undefined): string {
   if (avatarHash) {
     const ext = avatarHash.startsWith('a_') ? 'gif' : 'png';

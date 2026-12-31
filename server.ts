@@ -10,6 +10,7 @@ import {
   buildFirebaseBridgeCreds,
   consumeOAuthState,
   createOAuthState,
+  getOwnerDiscordIds,
   getRedirectUri,
   isAllowedRequestOrigin,
   renderOAuthCallbackHtml,
@@ -127,6 +128,7 @@ app.get('/api/auth/status', (req, res) => {
   res.json({
     connected: true,
     user,
+    ownerDiscordIds: user.role === 'owner' ? getOwnerDiscordIds() : [],
     fbBridge: buildFirebaseBridgeCreds(user.discordId),
   });
 });

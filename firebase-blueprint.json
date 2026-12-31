@@ -2,17 +2,35 @@
   "entities": {
     "StaffUser": {
       "title": "StaffUser",
-      "description": "Cuenta interna del equipo FMA Staff vinculada a Firebase Auth (sin contraseña ni correo personal expuesto).",
+      "description": "Cuenta interna del equipo FMA Staff vinculada a Firebase Auth mediante Discord OAuth.",
       "type": "object",
       "properties": {
         "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$", "description": "UID de Firebase Auth." },
         "alias": { "type": "string", "minLength": 2, "maxLength": 24, "description": "Alias visible del staff." },
         "aliasKey": { "type": "string", "minLength": 2, "maxLength": 24, "pattern": "^[a-z0-9._\\-]+$", "description": "Clave única normalizada del alias." },
         "role": { "type": "string", "enum": ["owner", "staff"], "description": "Rol de acceso del usuario." },
+        "authProvider": { "type": "string", "enum": ["discord"], "description": "Proveedor obligatorio de autenticación." },
+        "discordId": { "type": "string", "minLength": 5, "maxLength": 32, "pattern": "^[0-9]+$", "description": "ID único de Discord." },
         "createdAt": { "type": "string", "format": "date-time", "description": "Marca de tiempo de creación en servidor." },
         "updatedAt": { "type": "string", "format": "date-time", "description": "Marca de tiempo de última actualización." }
       },
       "required": ["uid", "alias", "aliasKey", "role", "createdAt", "updatedAt"]
+    },
+    "DiscordStaff": {
+      "title": "DiscordStaff",
+      "description": "Registro obligatorio de cada Staff autenticado con Discord.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$", "description": "UID de Firebase Auth." },
+        "discordId": { "type": "string", "minLength": 5, "maxLength": 32, "pattern": "^[0-9]+$", "description": "ID numérico de usuario de Discord." },
+        "discordUsername": { "type": "string", "minLength": 1, "maxLength": 64, "description": "Nombre de usuario de Discord." },
+        "alias": { "type": "string", "minLength": 1, "maxLength": 32, "description": "Apodo o nombre visible en el servidor." },
+        "avatarUrl": { "type": "string", "maxLength": 300, "description": "URL del avatar de Discord." },
+        "authProvider": { "type": "string", "enum": ["discord"], "description": "Proveedor obligatorio Discord." },
+        "registeredAt": { "type": "string", "format": "date-time", "description": "Fecha de registro inicial con Discord." },
+        "lastSeenAt": { "type": "string", "format": "date-time", "description": "Último inicio de sesión verificado." }
+      },
+      "required": ["uid", "discordId", "discordUsername", "alias", "avatarUrl", "authProvider", "registeredAt", "lastSeenAt"]
     },
     "Report": {
       "title": "Report",
@@ -93,6 +111,10 @@
     "/staff_users/{uid}": {
       "schema": { "$ref": "#/entities/StaffUser" },
       "description": "Perfiles del equipo FMA Staff con rol owner o staff."
+    },
+    "/discord_staff/{uid}": {
+      "schema": { "$ref": "#/entities/DiscordStaff" },
+      "description": "Directorio limpio de Staff autenticados obligatoriamente con Discord."
     },
     "/reports/{reportId}": {
       "schema": { "$ref": "#/entities/Report" },

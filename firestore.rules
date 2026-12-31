@@ -58,13 +58,28 @@ service cloud.firestore {
 
     function isValidStaffUser(data, uid) {
       return data.keys().hasAll(['uid', 'alias', 'aliasKey', 'role', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['uid', 'alias', 'aliasKey', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'alias', 'aliasKey', 'role', 'authProvider', 'discordId', 'createdAt', 'updatedAt'])
         && data.uid is string && data.uid == uid && isValidId(data.uid)
         && data.alias is string && data.alias.size() >= 2 && data.alias.size() <= 24
         && data.aliasKey is string && data.aliasKey.size() >= 2 && data.aliasKey.size() <= 24 && data.aliasKey.matches('^[a-z0-9._\\-]+$')
         && data.role is string && data.role in ['owner', 'staff']
+        && (!('authProvider' in data) || (data.authProvider is string && data.authProvider == 'discord'))
+        && (!('discordId' in data) || (data.discordId is string && data.discordId.size() >= 5 && data.discordId.size() <= 32 && data.discordId.matches('^[0-9]+$')))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
+    }
+
+    function isValidDiscordStaff(data, uid) {
+      return data.keys().hasAll(['uid', 'discordId', 'discordUsername', 'alias', 'avatarUrl', 'authProvider', 'registeredAt', 'lastSeenAt'])
+        && data.keys().hasOnly(['uid', 'discordId', 'discordUsername', 'alias', 'avatarUrl', 'authProvider', 'registeredAt', 'lastSeenAt'])
+        && data.uid is string && data.uid == uid && isValidId(data.uid)
+        && data.discordId is string && data.discordId.size() >= 5 && data.discordId.size() <= 32 && data.discordId.matches('^[0-9]+$')
+        && data.discordUsername is string && data.discordUsername.size() >= 1 && data.discordUsername.size() <= 64
+        && data.alias is string && data.alias.size() >= 1 && data.alias.size() <= 32
+        && data.avatarUrl is string && data.avatarUrl.size() <= 300
+        && data.authProvider is string && data.authProvider == 'discord'
+        && data.registeredAt is timestamp
+        && data.lastSeenAt is timestamp;
     }
 
     function isValidReport(data, reportId) {
@@ -135,7 +150,7 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // staff_users: owner manages all; staff can read own profile and self-register strictly as role='staff'
+    // staff_users: owner manages all; staff can read own profile and self-register strictly via Discord as role='staff'
     match /staff_users/{uid} {
       allow get: if isValidId(uid) && isSignedIn() && (request.auth.uid == uid || isOwner());
       allow list: if isOwner();
@@ -147,7 +162,7 @@ service cloud.firestore {
         && incoming().updatedAt == request.time
         && (
           (isOwnerEmail() && incoming().role == 'owner') ||
-          (!isOwnerEmail() && incoming().role == 'staff' && incoming().aliasKey != 'admin')
+          (!isOwnerEmail() && incoming().role == 'staff' && incoming().aliasKey != 'admin' && 'authProvider' in incoming() && incoming().authProvider == 'discord' && 'discordId' in incoming())
         );
       allow update: if isSignedIn()
         && isValidId(uid)
@@ -160,8 +175,32 @@ service cloud.firestore {
           (request.auth.uid == uid
             && incoming().role == existing().role
             && incoming().aliasKey == existing().aliasKey
-            && incoming().diff(existing()).affectedKeys().hasOnly(['alias', 'updatedAt']))
+            && incoming().diff(existing()).affectedKeys().hasOnly(['alias', 'authProvider', 'discordId', 'updatedAt']))
         );
+      allow delete: if isValidId(uid) && isOwner();
+    }
+
+    // discord_staff: clean Discord-only directory (no legacy alias entries)
+    match /discord_staff/{uid} {
+      allow get: if isValidId(uid) && isStaffOrOwner() && (request.auth.uid == uid || isOwner());
+      allow list: if isStaffOrOwner() && existing().authProvider == 'discord';
+      allow create: if isSignedIn()
+        && isValidId(uid)
+        && isValidDiscordStaff(incoming(), uid)
+        && request.auth.uid == uid
+        && incoming().registeredAt == request.time
+        && incoming().lastSeenAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(uid)
+        && isValidDiscordStaff(incoming(), uid)
+        && request.auth.uid == uid
+        && existing().authProvider == 'discord'
+        && incoming().uid == existing().uid
+        && incoming().discordId == existing().discordId
+        && incoming().authProvider == existing().authProvider
+        && incoming().registeredAt == existing().registeredAt
+        && incoming().lastSeenAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['alias', 'discordUsername', 'avatarUrl', 'lastSeenAt']);
       allow delete: if isValidId(uid) && isOwner();
     }
 

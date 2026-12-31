@@ -250,7 +250,7 @@
 
     .auth-shell {
       width: 100%;
-      max-width: 420px;
+      max-width: 460px;
       background: var(--bg-surface);
       border: 1px solid rgba(16, 185, 129, 0.22);
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
@@ -629,6 +629,76 @@
       color: var(--text-muted);
       text-align: center;
       line-height: 1.45;
+    }
+
+    .auth-info-box {
+      margin-top: 16px;
+      padding: 14px 15px;
+      border-radius: var(--radius-md);
+      background: rgba(10, 8, 18, 0.78);
+      border: 1px solid rgba(168, 85, 247, 0.24);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .auth-info-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      line-height: 1.35;
+    }
+
+    .auth-info-title svg {
+      color: var(--emerald-bright);
+      flex-shrink: 0;
+    }
+
+    .auth-info-text {
+      margin: 0;
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--text-secondary);
+    }
+
+    .auth-info-steps {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: var(--text-secondary);
+    }
+
+    .auth-info-steps li {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .auth-info-step-num {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      color: var(--emerald-bright);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
     }
 
     .auth-export-row {
@@ -1864,6 +1934,37 @@
       flex-shrink: 0;
     }
 
+    .staff-user-cell {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+    }
+
+    .staff-avatar-img {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      object-fit: cover;
+      background: #140f24;
+      border: 1px solid rgba(168, 85, 247, 0.38);
+      flex-shrink: 0;
+    }
+
+    .staff-role-label {
+      font-size: 12.5px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .staff-role-label.owner {
+      color: var(--emerald-bright);
+    }
+
+    .staff-role-label.staff {
+      color: #ddd6fe;
+    }
+
     /* ================= MODAL ================= */
     .modal-backdrop {
       position: fixed;
@@ -2483,7 +2584,20 @@
           <span id="discord-login-label">Iniciar sesión con Discord</span>
         </button>
 
-        <p class="auth-discord-hint">Se comprueba desde tu perfil si cuentas con el rol autorizado en el servidor.</p>
+        <div class="auth-info-box">
+          <p class="auth-info-title">
+            <span id="auth-info-icon-slot" aria-hidden="true"></span>
+            <span>¿Por qué ahora es obligatorio entrar con Discord?</span>
+          </p>
+          <p class="auth-info-text">
+            Se eliminaron los registros anteriores con alias para validar la identidad real de cada miembro del equipo, evitar suplantaciones y mantener el panel seguro sin contraseñas ni correos extraños.
+          </p>
+          <ol class="auth-info-steps">
+            <li><span class="auth-info-step-num">1</span><span>Toca <strong>Iniciar sesión con Discord</strong> y autoriza tu perfil (nunca vemos tu contraseña).</span></li>
+            <li><span class="auth-info-step-num">2</span><span>Se comprueba automáticamente que estás en el servidor y tienes el rol de <strong>Staff</strong>.</span></li>
+            <li><span class="auth-info-step-num">3</span><span>Tu cuenta queda registrada al instante para enviar y guardar sanciones.</span></li>
+          </ol>
+        </div>
 
         <div class="auth-footer-links">
           <a href="#" class="auth-chrome-link" id="open-chrome-link">
@@ -2724,6 +2838,9 @@
           </div>
         </section>
 
+        <!-- VIEW: STAFF REGISTRADOS (EXCLUSIVO 2 ADMINS - SE RENDERIZA SOLO SI ES OWNER) -->
+        <section id="view-staff" class="view-section hidden"></section>
+
         <!-- VIEW: CONEXION DISCORD (EXCLUSIVO OWNER - SE RENDERIZA SOLO SI ES OWNER) -->
         <section id="view-discord" class="view-section hidden"></section>
       </main>
@@ -2866,9 +2983,10 @@
         webhooksEnc: 'fma_webhooks_enc_v4',
         syncQueue: 'fma_sync_queue_v4',
         players: 'fma_players_v4',
-        staffList: 'fma_staff_list_v4',
+        staffList: 'fma_discord_staff_v5',
         seeded: 'fma_seeded_v2',
         cleanReset: 'fma_clean_reset_v3',
+        discordOnlyMigration: 'fma_discord_only_v5',
         update2027Seen: 'fma_update_2027_v1_seen'
       };
 
@@ -3126,6 +3244,20 @@
             if (val !== undefined) return val;
           }
           return readJson(key, fallback);
+        },
+        async remove(key) {
+          try { localStorage.removeItem(key); } catch (e) {}
+          const db = await this.open();
+          if (db) {
+            await new Promise(function (resolve) {
+              try {
+                const tx = db.transaction('kv', 'readwrite');
+                tx.objectStore('kv').delete(key);
+                tx.oncomplete = function () { resolve(); };
+                tx.onerror = function () { resolve(); };
+              } catch (e) { resolve(); }
+            });
+          }
         },
         async readQueue() {
           const db = await this.open();
@@ -3447,6 +3579,8 @@
         reports: [],
         drafts: [],
         staffUsers: [],
+        ownerDiscordIds: [],
+        _discordStaffSyncedThisTab: false,
         webhooksCache: [],
         syncStatus: 'offline',
         syncDetail: '',
@@ -3461,7 +3595,31 @@
       };
 
       function isOwner() {
-        return !!(state.session && state.session.role === 'owner' && (state.session.alias === OWNER_ALIAS || state.session.authProvider === 'discord'));
+        return !!(state.session && state.session.authProvider === 'discord' && state.session.discordId && state.session.role === 'owner');
+      }
+
+      async function purgeLegacyAliasData() {
+        try {
+          localStorage.removeItem(STORAGE_KEYS.users);
+          localStorage.removeItem('fma_staff_list_v4');
+        } catch (e) {}
+        await Promise.all([
+          LocalVault.remove(STORAGE_KEYS.users),
+          LocalVault.remove('fma_staff_list_v4')
+        ]);
+
+        const rawSess = readJson(STORAGE_KEYS.session, null);
+        if (rawSess && (rawSess.authProvider !== 'discord' || !rawSess.discordId)) {
+          await LocalVault.remove(STORAGE_KEYS.session);
+        }
+
+        if (!localStorage.getItem(STORAGE_KEYS.discordOnlyMigration)) {
+          if (!rawSess || rawSess.authProvider !== 'discord' || !rawSess.discordId) {
+            await LocalVault.remove(STORAGE_KEYS.session);
+          }
+          await LocalVault.remove(STORAGE_KEYS.staffList);
+          try { localStorage.setItem(STORAGE_KEYS.discordOnlyMigration, '1'); } catch (e) {}
+        }
       }
 
       function purgeLegacyDemoData() {
@@ -3487,191 +3645,9 @@
       }
 
       /* =====================================================================
-         AUTENTICACION FIREBASE: ALIAS + CONTRASEÑA (alias@fma.local) Y GOOGLE
+         AUTENTICACION EXCLUSIVA CON DISCORD + PUENTE FIREBASE (sin alias viejos)
          ===================================================================== */
-      function mapFirebaseAuthError(err) {
-        const code = err && err.code ? err.code : '';
-        if (code === 'auth/operation-not-allowed') {
-          return 'Falta activar Correo electrónico/Contraseña en Firebase Console. Mientras tanto puedes usar Continuar con Google.';
-        }
-        if (code === 'auth/unauthorized-domain') {
-          return 'Falta agregar fmastaff.vercel.app en Dominios autorizados de Firebase.';
-        }
-        if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
-          return 'Alias o contraseña incorrectos.';
-        }
-        if (code === 'auth/email-already-in-use') {
-          return 'Ese alias ya está registrado. Cambia a Iniciar sesión.';
-        }
-        if (code === 'auth/weak-password') {
-          return 'La contraseña debe tener al menos 6 caracteres.';
-        }
-        if (code === 'auth/invalid-email') {
-          return 'Usa solo letras, números, punto, guión o guión bajo en el alias.';
-        }
-        if (code === 'auth/too-many-requests') {
-          return 'Demasiados intentos. Espera un minuto y vuelve a intentar.';
-        }
-        return err && err.message ? err.message : 'Error al conectar con Firebase.';
-      }
-
       const AuthService = {
-        async loginWithAlias(aliasInput, password) {
-          const alias = normalizeAlias(aliasInput);
-          const upper = alias.toUpperCase();
-          const key = aliasKey(alias);
-          if (!key || key.length < 2 || key.length > 24 || /^[.]|[.]$|\.\./.test(key)) {
-            throw new Error('Ingresa un alias válido (2 a 24 caracteres: letras, números, guión o guión bajo).');
-          }
-          if (!password || password.length < 6) {
-            throw new Error('Ingresa tu contraseña (mínimo 6 caracteres).');
-          }
-          if (!navigator.onLine) {
-            throw new Error('Sin conexión a internet para iniciar sesión en la nube.');
-          }
-          const sdk = await CloudBridge.ensure();
-          if (!sdk) {
-            throw new Error('No se pudo inicializar Firebase.');
-          }
-          const email = aliasToInternalEmail(key);
-          let cred;
-          try {
-            cred = await sdk.authMod.signInWithEmailAndPassword(sdk.auth, email, password);
-          } catch (err) {
-            throw new Error(mapFirebaseAuthError(err));
-          }
-          const user = cred.user;
-          const profile = await upsertStaffUserDoc(sdk, user, upper, key, 'staff');
-          const role = profile && profile.role === 'owner' ? 'owner' : 'staff';
-          const session = {
-            alias: role === 'owner' ? OWNER_ALIAS : (profile && profile.alias ? profile.alias : upper),
-            key: profile && profile.aliasKey ? profile.aliasKey : key,
-            role: role,
-            uid: user.uid,
-            email: email,
-            authProvider: 'firebase-password',
-            cloudLinked: true,
-            expiresAt: Date.now() + SESSION_TTL_MS
-          };
-          await LocalVault.set(STORAGE_KEYS.session, session);
-          return session;
-        },
-
-        async registerWithAlias(aliasInput, password) {
-          const alias = normalizeAlias(aliasInput);
-          const upper = alias.toUpperCase();
-          const key = aliasKey(alias);
-          if (!key || key.length < 2 || key.length > 24 || /^[.]|[.]$|\.\./.test(key)) {
-            throw new Error('Ingresa un alias válido (2 a 24 caracteres: letras, números, guión o guión bajo).');
-          }
-          if (key === 'admin' || upper === OWNER_ALIAS) {
-            throw new Error('El alias ADMIN está reservado.');
-          }
-          if (!password || password.length < 6) {
-            throw new Error('La contraseña debe tener al menos 6 caracteres.');
-          }
-          if (!navigator.onLine) {
-            throw new Error('Sin conexión a internet para crear cuenta en la nube.');
-          }
-          const sdk = await CloudBridge.ensure();
-          if (!sdk) {
-            throw new Error('No se pudo inicializar Firebase.');
-          }
-          const email = aliasToInternalEmail(key);
-          let cred;
-          try {
-            cred = await sdk.authMod.createUserWithEmailAndPassword(sdk.auth, email, password);
-          } catch (err) {
-            throw new Error(mapFirebaseAuthError(err));
-          }
-          const user = cred.user;
-          if (sdk.authMod && typeof sdk.authMod.updateProfile === 'function') {
-            try { await sdk.authMod.updateProfile(user, { displayName: upper }); } catch (e) {}
-          }
-          await upsertStaffUserDoc(sdk, user, upper, key, 'staff');
-          const session = {
-            alias: upper,
-            key: key,
-            role: 'staff',
-            uid: user.uid,
-            email: email,
-            authProvider: 'firebase-password',
-            cloudLinked: true,
-            expiresAt: Date.now() + SESSION_TTL_MS
-          };
-          await LocalVault.set(STORAGE_KEYS.session, session);
-          return session;
-        },
-
-        async loginWithGoogle(optionalAliasInput) {
-          if (!navigator.onLine) {
-            throw new Error('Sin conexión a internet para entrar con Google.');
-          }
-          const sdk = await CloudBridge.ensure();
-          if (!sdk) {
-            throw new Error('No se pudo inicializar Firebase.');
-          }
-          const provider = new sdk.authMod.GoogleAuthProvider();
-          provider.setCustomParameters({ prompt: 'select_account' });
-          let cred;
-          try {
-            cred = await sdk.authMod.signInWithPopup(sdk.auth, provider);
-          } catch (err) {
-            const code = err && err.code ? err.code : '';
-            if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
-              throw new Error('Inicio con Google cancelado.');
-            }
-            if (code === 'auth/popup-blocked') {
-              throw new Error('El navegador bloqueó la ventana de Google. Ábrelo en Chrome.');
-            }
-            if (code === 'auth/unauthorized-domain') {
-              throw new Error('Dominio no autorizado en Firebase.');
-            }
-            throw new Error(err && err.message ? err.message : 'Error al entrar con Google.');
-          }
-
-          const user = cred.user;
-          const email = String(user.email || '').toLowerCase();
-          const isOwnerAccount = email === OWNER_EMAIL && !!user.emailVerified;
-
-          let finalAlias;
-          let finalKey;
-          let finalRole;
-          if (isOwnerAccount) {
-            finalAlias = OWNER_ALIAS;
-            finalKey = 'admin';
-            finalRole = 'owner';
-          } else {
-            const typed = normalizeAlias(optionalAliasInput || '');
-            const baseRaw = typed || String(user.displayName || '').trim() || email.split('@')[0] || ('STAFF' + String(user.uid || '').slice(0, 4));
-            let cleanAlias = baseRaw.replace(/\s+/g, ' ').trim().slice(0, 24).toUpperCase();
-            if (cleanAlias.length < 2 || cleanAlias === OWNER_ALIAS) {
-              cleanAlias = ('STAFF_' + String(user.uid || 'USER').slice(0, 6)).toUpperCase();
-            }
-            let cleanKey = cleanAlias.toLowerCase().replace(/[^a-z0-9._-]/g, '');
-            if (cleanKey.length < 2 || cleanKey === 'admin') {
-              cleanKey = ('staff_' + String(user.uid || 'user').slice(0, 6).toLowerCase()).replace(/[^a-z0-9._-]/g, '');
-            }
-            finalAlias = cleanAlias;
-            finalKey = cleanKey.slice(0, 24);
-            finalRole = 'staff';
-          }
-
-          const profile = await upsertStaffUserDoc(sdk, user, finalAlias, finalKey, finalRole);
-          const session = {
-            alias: isOwnerAccount ? OWNER_ALIAS : (profile && profile.alias ? profile.alias : finalAlias),
-            key: isOwnerAccount ? 'admin' : (profile && profile.aliasKey ? profile.aliasKey : finalKey),
-            role: isOwnerAccount ? 'owner' : 'staff',
-            uid: user.uid,
-            email: email,
-            authProvider: 'google',
-            cloudLinked: true,
-            expiresAt: Date.now() + SESSION_TTL_MS
-          };
-          await LocalVault.set(STORAGE_KEYS.session, session);
-          return session;
-        },
-
         async syncFirebaseBridge(discordUser, fbBridge) {
           if (!navigator.onLine || !fbBridge || !fbBridge.email || !fbBridge.password) return null;
           const sdk = await CloudBridge.ensure();
@@ -3697,7 +3673,10 @@
               try { await sdk.authMod.updateProfile(user, { displayName: discordUser.alias }); } catch (e) {}
             }
             const cleanKey = (aliasKey(discordUser.alias) || ('dc_' + discordUser.discordId)).slice(0, 24);
-            await upsertStaffUserDoc(sdk, user, discordUser.alias, cleanKey === 'admin' ? ('dc_' + discordUser.discordId.slice(0, 12)) : cleanKey, 'staff');
+            const finalKey = cleanKey === 'admin' ? ('dc_' + discordUser.discordId.slice(0, 12)) : cleanKey;
+            await upsertStaffUserDoc(sdk, user, discordUser.alias, finalKey, 'staff', discordUser.discordId);
+            await upsertDiscordStaffDoc(sdk, user, discordUser);
+            state._discordStaffSyncedThisTab = true;
             return user.uid;
           }
           return null;
@@ -3708,6 +3687,11 @@
             throw new Error('No se encontró una sesión válida de Discord.');
           }
           const du = statusData.user;
+          if (du.role === 'owner' && Array.isArray(statusData.ownerDiscordIds)) {
+            state.ownerDiscordIds = statusData.ownerDiscordIds.slice();
+          } else if (du.role !== 'owner') {
+            state.ownerDiscordIds = [];
+          }
           const fbUid = await this.syncFirebaseBridge(du, statusData.fbBridge).catch(function () { return null; });
           const cleanKey = (aliasKey(du.alias) || ('dc_' + du.discordId)).slice(0, 24);
           const session = {
@@ -3716,6 +3700,7 @@
             role: du.role === 'owner' ? 'owner' : 'staff',
             uid: fbUid || ('dc_' + du.discordId),
             discordId: du.discordId,
+            discordUsername: du.username || du.globalName || du.alias,
             avatarUrl: du.avatarUrl || '',
             email: statusData.fbBridge ? statusData.fbBridge.email : '',
             authProvider: 'discord',
@@ -3807,18 +3792,15 @@
 
         restoreSession() {
           const s = readJson(STORAGE_KEYS.session, null);
-          const validProvider = s && (s.authProvider === 'discord' || s.authProvider === 'google' || s.authProvider === 'firebase-password');
-          if (!s || !s.alias || !validProvider) {
-            localStorage.removeItem(STORAGE_KEYS.session);
+          if (!s || !s.alias || s.authProvider !== 'discord' || !s.discordId) {
+            try { localStorage.removeItem(STORAGE_KEYS.session); } catch (e) {}
             return null;
           }
           if (s.expiresAt && Date.now() > s.expiresAt) {
-            localStorage.removeItem(STORAGE_KEYS.session);
+            try { localStorage.removeItem(STORAGE_KEYS.session); } catch (e) {}
             return null;
           }
-          const emailLower = String(s.email || '').toLowerCase();
-          const verifiedOwnerGoogle = s.authProvider === 'google' && emailLower === OWNER_EMAIL;
-          s.role = (s.role === 'owner' && (s.authProvider === 'discord' || verifiedOwnerGoogle || s.authProvider === 'firebase-password')) ? 'owner' : 'staff';
+          s.role = s.role === 'owner' ? 'owner' : 'staff';
           return s;
         },
 
@@ -3831,34 +3813,87 @@
           if (sdk && sdk.auth.currentUser) {
             try { await sdk.authMod.signOut(sdk.auth); } catch (e) {}
           }
-          localStorage.removeItem(STORAGE_KEYS.session);
+          await LocalVault.remove(STORAGE_KEYS.session);
           state.session = null;
+          state.ownerDiscordIds = [];
+          state._discordStaffSyncedThisTab = false;
           state.editingDraftId = null;
           clearEvidenceItems();
         }
       };
 
-      async function upsertStaffUserDoc(sdk, user, alias, key, role) {
-        const { doc, getDoc, setDoc, serverTimestamp } = sdk.fsMod;
+      async function upsertStaffUserDoc(sdk, user, alias, key, role, discordId) {
+        const { doc, getDoc, setDoc, updateDoc, serverTimestamp } = sdk.fsMod;
         const ref = doc(sdk.db, 'staff_users', user.uid);
+        const cleanAlias = String(alias || 'STAFF').trim().slice(0, 24);
+        const cleanKey = String(key || ('dc_' + (discordId || user.uid))).toLowerCase().replace(/[^a-z0-9._-]/g, '').slice(0, 24) || 'staff';
+        const cleanDiscordId = String(discordId || '').replace(/[^0-9]/g, '').slice(0, 32);
+        try {
+          const snap = await getDoc(ref);
+          if (!snap.exists()) {
+            const payload = {
+              uid: user.uid,
+              alias: cleanAlias.length >= 2 ? cleanAlias : 'STAFF',
+              aliasKey: cleanKey.length >= 2 ? cleanKey : 'staff',
+              role: role,
+              authProvider: 'discord',
+              createdAt: serverTimestamp(),
+              updatedAt: serverTimestamp()
+            };
+            if (cleanDiscordId.length >= 5) payload.discordId = cleanDiscordId;
+            await setDoc(ref, payload);
+          } else {
+            const existing = snap.data() || {};
+            const upd = {
+              alias: cleanAlias.length >= 2 ? cleanAlias : (existing.alias || 'STAFF'),
+              authProvider: 'discord',
+              updatedAt: serverTimestamp()
+            };
+            if (cleanDiscordId.length >= 5) upd.discordId = cleanDiscordId;
+            if (existing.alias !== upd.alias || existing.authProvider !== 'discord' || (cleanDiscordId && existing.discordId !== cleanDiscordId)) {
+              await updateDoc(ref, upd);
+            }
+            return existing;
+          }
+        } catch (err) {
+          CloudBridge.handleFirestoreError(err, OperationType.WRITE, 'staff_users/' + user.uid, sdk);
+        }
+        return { uid: user.uid, alias: (user && user.displayName) ? user.displayName : alias, aliasKey: cleanKey, role: role };
+      }
+
+      async function upsertDiscordStaffDoc(sdk, user, discordInfo) {
+        if (!sdk || !user || !discordInfo || !discordInfo.discordId) return;
+        const { doc, getDoc, setDoc, updateDoc, serverTimestamp } = sdk.fsMod;
+        const cleanId = String(discordInfo.discordId || '').replace(/[^0-9]/g, '').slice(0, 32);
+        if (cleanId.length < 5) return;
+        const cleanAlias = String(discordInfo.alias || 'STAFF').trim().slice(0, 32) || 'STAFF';
+        const cleanUsername = String(discordInfo.username || discordInfo.discordUsername || discordInfo.globalName || cleanAlias).trim().slice(0, 64) || cleanAlias;
+        const cleanAvatar = String(discordInfo.avatarUrl || '').trim().slice(0, 300);
+        const ref = doc(sdk.db, 'discord_staff', user.uid);
         try {
           const snap = await getDoc(ref);
           if (!snap.exists()) {
             await setDoc(ref, {
               uid: user.uid,
-              alias: alias,
-              aliasKey: key,
-              role: role,
-              createdAt: serverTimestamp(),
-              updatedAt: serverTimestamp()
+              discordId: cleanId,
+              discordUsername: cleanUsername,
+              alias: cleanAlias,
+              avatarUrl: cleanAvatar,
+              authProvider: 'discord',
+              registeredAt: serverTimestamp(),
+              lastSeenAt: serverTimestamp()
             });
           } else {
-            return snap.data();
+            await updateDoc(ref, {
+              alias: cleanAlias,
+              discordUsername: cleanUsername,
+              avatarUrl: cleanAvatar,
+              lastSeenAt: serverTimestamp()
+            });
           }
         } catch (err) {
-          CloudBridge.handleFirestoreError(err, OperationType.WRITE, 'staff_users/' + user.uid, sdk);
+          CloudBridge.handleFirestoreError(err, OperationType.WRITE, 'discord_staff/' + user.uid, sdk);
         }
-        return { uid: user.uid, alias: (user && user.displayName) ? user.displayName : alias, aliasKey: key, role: role };
       }
 
       /* =====================================================================
@@ -3903,6 +3938,7 @@
       const DataStore = {
         async loadAll() {
           purgeLegacyDemoData();
+          await purgeLegacyAliasData();
 
           // 1) Cargar primero desde Capa 2 (IndexedDB + fallback localStorage) para respuesta instantanea offline
           const [cachedReports, cachedDrafts, cachedQueue, cachedStaff] = await Promise.all([
@@ -3917,7 +3953,9 @@
           state.drafts = (Array.isArray(cachedDrafts) ? cachedDrafts : []).map(normalizeStoredDraft).sort(function (a, b) {
             return (Date.parse(b.updatedAt) || 0) - (Date.parse(a.updatedAt) || 0);
           });
-          state.staffUsers = Array.isArray(cachedStaff) ? cachedStaff : [];
+          state.staffUsers = (Array.isArray(cachedStaff) ? cachedStaff : []).filter(function (u) {
+            return u && u.authProvider === 'discord' && u.discordId;
+          });
           state.syncQueueCount = cachedQueue.length;
           state.webhooksCache = await this.loadEncryptedWebhooksLocal();
 
@@ -3928,6 +3966,11 @@
             if (CloudBridge.isReady(sdk)) {
               const onlineOk = await CloudBridge.testConnection(sdk);
               if (onlineOk) {
+                if (!state._discordStaffSyncedThisTab && state.session && state.session.authProvider === 'discord' && state.session.discordId) {
+                  await upsertStaffUserDoc(sdk, sdk.auth.currentUser, state.session.alias, state.session.key, 'staff', state.session.discordId);
+                  await upsertDiscordStaffDoc(sdk, sdk.auth.currentUser, state.session);
+                  state._discordStaffSyncedThisTab = true;
+                }
                 await this.flushSyncQueue();
                 await this.syncFromFirestore(sdk, { skipReportsRead: true });
                 this.attachFirestoreListeners(sdk);
@@ -3937,13 +3980,13 @@
           }
           const fallbackDetail = state.syncQueueCount > 0
             ? 'Cola pendiente'
-            : (state.syncDetail || 'Sesión local · usa Google para nube');
+            : (state.syncDetail || 'Sesión local · vuelve a iniciar con Discord si no sincroniza');
           setSyncState(state.syncStatus === 'error' ? 'error' : 'offline', fallbackDetail);
         },
 
         async syncFromFirestore(sdk, opts) {
           const options = opts || {};
-          const { collection, query, limit, getDocs, doc, getDoc } = sdk.fsMod;
+          const { collection, query, where, limit, getDocs, doc, getDoc, deleteDoc } = sdk.fsMod;
           try {
             if (!options.skipReportsRead) {
               const rSnap = await getDocs(query(collection(sdk.db, 'reports'), limit(120)));
@@ -4008,21 +4051,38 @@
 
             if (isOwner()) {
               try {
-                const sSnap = await getDocs(query(collection(sdk.db, 'staff_users'), limit(100)));
-                state.staffUsers = sSnap.docs.map(function (d) {
+                const dsSnap = await getDocs(query(collection(sdk.db, 'discord_staff'), where('authProvider', '==', 'discord'), limit(100)));
+                state.staffUsers = dsSnap.docs.map(function (d) {
                   const x = d.data();
                   return {
                     uid: x.uid || d.id,
+                    discordId: x.discordId || '',
+                    discordUsername: x.discordUsername || x.alias || '-',
                     alias: x.alias || '-',
-                    aliasKey: x.aliasKey || '',
-                    role: x.role || 'staff',
-                    createdAt: tsToIso(x.createdAt)
+                    avatarUrl: x.avatarUrl || '/fma-logo.png',
+                    authProvider: 'discord',
+                    registeredAt: tsToIso(x.registeredAt),
+                    lastSeenAt: tsToIso(x.lastSeenAt)
                   };
+                }).sort(function (a, b) {
+                  return (Date.parse(b.lastSeenAt) || 0) - (Date.parse(a.lastSeenAt) || 0);
                 });
                 await LocalVault.set(STORAGE_KEYS.staffList, state.staffUsers);
               } catch (staffErr) {
-                CloudBridge.handleFirestoreError(staffErr, OperationType.LIST, 'staff_users', sdk);
+                CloudBridge.handleFirestoreError(staffErr, OperationType.LIST, 'discord_staff', sdk);
               }
+
+              // Limpieza automatica de registros heredados de alias (sin discordId) en staff_users si el propietario tiene permiso en reglas
+              try {
+                const legacySnap = await getDocs(query(collection(sdk.db, 'staff_users'), limit(100)));
+                const legacyDocs = legacySnap.docs.filter(function (d) {
+                  const x = d.data() || {};
+                  return !x.discordId || x.authProvider !== 'discord';
+                });
+                for (let i = 0; i < legacyDocs.length; i++) {
+                  try { await deleteDoc(doc(sdk.db, 'staff_users', legacyDocs[i].id)); } catch (delErr) {}
+                }
+              } catch (legacyErr) {}
             }
 
             // Descargar configuracion del webhook en nube (si existe) y cifrar en cache local
@@ -4449,12 +4509,7 @@
 
         async exportFullBackupOwner() {
           if (!isOwner()) throw new Error('Acceso exclusivo del owner.');
-          const localUsers = await LocalVault.get(STORAGE_KEYS.users, []);
-          const staffSanitized = state.staffUsers.length > 0
-            ? state.staffUsers
-            : (Array.isArray(localUsers) ? localUsers.map(function (u) {
-                return { uid: u.uid || ('local_' + u.key), alias: u.alias, aliasKey: u.key, role: u.role || 'staff', createdAt: u.createdAt || '' };
-              }) : []);
+          const staffSanitized = state.staffUsers.slice();
           const webhooks = this.readWebhooksInternal();
           return {
             app: 'FMA Staff',
@@ -5154,8 +5209,9 @@
           { id: 'players', label: 'Jugadores', icon: 'users' },
           { id: 'drafts', label: 'Pendientes', icon: 'inbox', count: state.drafts.length }
         ];
-        // SOLO ADMIN (role owner) ve y abre Conexion Discord
+        // SOLO LAS 2 CUENTAS ADMIN (role owner) VEN STAFF REGISTRADOS Y CONEXION DISCORD
         if (isOwner()) {
+          items.push({ id: 'staff', label: 'Staff registrados', icon: 'users', count: state.staffUsers.length, ownerOnly: true });
           items.push({ id: 'discord', label: 'Conexión Discord', icon: 'link', ownerOnly: true });
         }
         return items;
@@ -5184,7 +5240,7 @@
       }
 
       function switchTab(tabId) {
-        if (tabId === 'discord' && !isOwner()) tabId = 'new';
+        if ((tabId === 'discord' || tabId === 'staff') && !isOwner()) tabId = 'new';
         state.activeTab = tabId;
         state.confirmDeleteReportId = null;
         state.confirmDeleteDraftId = null;
@@ -5208,6 +5264,8 @@
           renderPlayersView();
         } else if (tabId === 'drafts') {
           renderDraftsView();
+        } else if (tabId === 'staff' && isOwner()) {
+          renderOwnerStaffPanel();
         } else if (tabId === 'discord' && isOwner()) {
           renderOwnerDiscordPanel();
         }
@@ -5945,9 +6003,6 @@
           '<span class="mono">' + state.reports.length + ' reportes · ' + state.staffUsers.length + ' staff</span>' +
           '</div>' +
           '<div class="sync-actions">' +
-          (state.syncStatus !== 'cloud'
-            ? '<button type="button" class="btn btn-primary btn-sm" id="btn-owner-connect-google">Conectar nube con Google</button>'
-            : '') +
           '<button type="button" class="btn btn-secondary btn-sm" id="btn-sync-now">Sincronizar ahora</button>' +
           '<button type="button" class="btn btn-ghost btn-sm" id="btn-owner-export-full">Exportar respaldo completo (.json)</button>' +
           '<label class="btn btn-ghost btn-sm" for="inp-owner-restore-full" style="cursor:pointer;">Restaurar respaldo (.json)</label>' +
@@ -6105,39 +6160,6 @@
           showToast(res.cloudSaved ? 'Webhooks guardados en nube y caché cifrada.' : 'Webhooks guardados en caché cifrada.', 'success');
         });
 
-        const btnOwnerGoogle = container.querySelector('#btn-owner-connect-google');
-        if (btnOwnerGoogle) {
-          btnOwnerGoogle.addEventListener('click', async function () {
-            btnOwnerGoogle.disabled = true;
-            try {
-              const gSession = await AuthService.loginWithGoogle('');
-              if (gSession.role !== 'owner') {
-                await AuthService.logout();
-                state.session = {
-                  alias: OWNER_ALIAS,
-                  key: 'admin',
-                  role: 'owner',
-                  uid: 'local_admin',
-                  cloudLinked: false,
-                  expiresAt: Date.now() + SESSION_TTL_MS
-                };
-                await LocalVault.set(STORAGE_KEYS.session, state.session);
-                showToast('Solo tu correo owner puede enlazar ADMIN a la nube.', 'error');
-                return;
-              }
-              state.session = gSession;
-              await DataStore.loadAll();
-              renderNav();
-              renderOwnerDiscordPanel();
-              showToast('Nube conectada con Google.', 'success');
-            } catch (err) {
-              showToast(err && err.message ? err.message : 'No se pudo conectar Google.', 'error');
-            } finally {
-              btnOwnerGoogle.disabled = false;
-            }
-          });
-        }
-
         container.querySelector('#btn-sync-now').addEventListener('click', async function () {
           const btn = container.querySelector('#btn-sync-now');
           btn.disabled = true;
@@ -6151,8 +6173,8 @@
               renderOwnerDiscordPanel();
               showToast('Sincronizado con la nube.', 'success');
             } else {
-              setSyncState('offline', 'Pulsa Conectar nube con Google para sincronizar');
-              showToast('Sesión local. Usa Google para conectar la nube.', 'info');
+              setSyncState('offline', 'Vuelve a iniciar sesión con Discord para reconectar la nube');
+              showToast('Sesión local. Vuelve a entrar con Discord para conectar la nube.', 'info');
             }
           } finally {
             btn.disabled = false;
@@ -6195,6 +6217,144 @@
       }
 
       /* =====================================================================
+         MENU EXCLUSIVO "STAFF REGISTRADOS" (SOLO 2 CUENTAS ADMIN)
+         ===================================================================== */
+      function renderOwnerStaffPanel() {
+        const container = document.getElementById('view-staff');
+        if (!isOwner()) {
+          container.innerHTML = '';
+          container.classList.add('hidden');
+          return;
+        }
+
+        const prevSearchEl = container.querySelector('#staff-dir-search');
+        const currentQuery = prevSearchEl ? prevSearchEl.value : '';
+        const list = (state.staffUsers || []).filter(function (u) {
+          return u && u.discordId;
+        });
+
+        const ownerIdsSet = new Set(state.ownerDiscordIds || []);
+        if (state.session && state.session.discordId && state.session.role === 'owner') {
+          ownerIdsSet.add(String(state.session.discordId));
+        }
+
+        const reportCounts = new Map();
+        (state.reports || []).forEach(function (r) {
+          const key = String(r.staffAlias || '').trim().toLowerCase();
+          if (key) reportCounts.set(key, (reportCounts.get(key) || 0) + 1);
+        });
+
+        const adminsCount = list.filter(function (u) { return ownerIdsSet.has(String(u.discordId)); }).length;
+
+        container.innerHTML =
+          '<div class="view-header">' +
+          '<div>' +
+          '<h2 class="view-title">Staff registrados</h2>' +
+          '<p class="view-desc">Miembros verificados obligatoriamente con Discord (los alias anteriores fueron eliminados).</p>' +
+          '</div>' +
+          '<div class="summary-strip">' +
+          '<span class="summary-item"><strong>' + list.length + '</strong>registrados con Discord</span>' +
+          (adminsCount > 0 ? '<span class="summary-item"><strong>' + adminsCount + '</strong>admins</span>' : '') +
+          '</div>' +
+          '</div>' +
+          '<div class="panel">' +
+          '<div class="toolbar">' +
+          '<div class="search-box">' +
+          iconSvg('search', 16) +
+          '<input id="staff-dir-search" type="search" class="input" placeholder="Buscar por apodo, @usuario o ID de Discord..." value="' + escapeHtml(currentQuery) + '" />' +
+          '</div>' +
+          '<button type="button" class="btn btn-secondary btn-sm" id="btn-refresh-staff">Actualizar lista</button>' +
+          '</div>' +
+          '<div class="table-wrap" id="staff-dir-table-wrap"></div>' +
+          '</div>';
+
+        function drawStaffRows() {
+          const q = (container.querySelector('#staff-dir-search').value || '').trim().toLowerCase();
+          const filtered = list.filter(function (u) {
+            if (!q) return true;
+            return (
+              String(u.alias || '').toLowerCase().indexOf(q) !== -1 ||
+              String(u.discordUsername || '').toLowerCase().indexOf(q) !== -1 ||
+              String(u.discordId || '').indexOf(q) !== -1
+            );
+          });
+
+          const wrap = container.querySelector('#staff-dir-table-wrap');
+          if (filtered.length === 0) {
+            wrap.innerHTML =
+              '<div class="empty-state">' +
+              iconSvg('users', 36) +
+              '<h3>' + (list.length === 0 ? 'Aún no hay Staff registrados con Discord' : 'Sin coincidencias') + '</h3>' +
+              '<p>' + (list.length === 0 ? 'Cada miembro que vuelva a iniciar sesión con Discord aparecerá aquí automáticamente.' : 'Prueba con otro apodo, @usuario o ID de Discord.') + '</p>' +
+              '</div>';
+            return;
+          }
+
+          const rowsHtml = filtered.map(function (u) {
+            const isAdm = ownerIdsSet.has(String(u.discordId));
+            const repCount = reportCounts.get(String(u.alias || '').trim().toLowerCase()) || 0;
+            const avatar = isSafeMediaSrc(u.avatarUrl) ? u.avatarUrl : '/fma-logo.png';
+            return (
+              '<tr>' +
+              '<td data-label="Staff">' +
+              '<div class="staff-user-cell">' +
+              '<img src="' + escapeHtml(avatar) + '" alt="" class="staff-avatar-img" loading="lazy" />' +
+              '<div class="td-stack">' +
+              '<span class="td-strong">' + escapeHtml(u.alias) + '</span>' +
+              '<span class="row-meta">@' + escapeHtml(u.discordUsername || '-') + '</span>' +
+              '</div>' +
+              '</div>' +
+              '</td>' +
+              '<td data-label="ID Discord"><button type="button" class="pb-copy-btn" data-copy-text="' + escapeHtml(u.discordId) + '" data-copy-label="ID Discord">' + escapeHtml(u.discordId) + iconSvg('copy', 13) + '</button></td>' +
+              '<td data-label="Acceso"><span class="staff-role-label ' + (isAdm ? 'owner' : 'staff') + '">' + (isAdm ? 'Admin' : 'Staff') + '</span></td>' +
+              '<td class="td-num" data-label="Reportes">' + repCount + '</td>' +
+              '<td data-label="Registrado">' + escapeHtml(formatDate(u.registeredAt)) + '</td>' +
+              '<td data-label="Último acceso">' + escapeHtml(formatDate(u.lastSeenAt)) + '</td>' +
+              '</tr>'
+            );
+          }).join('');
+
+          wrap.innerHTML =
+            '<table class="resp-table">' +
+            '<thead><tr>' +
+            '<th>Staff</th>' +
+            '<th>ID Discord</th>' +
+            '<th>Acceso</th>' +
+            '<th style="text-align:right;">Reportes</th>' +
+            '<th>Registrado</th>' +
+            '<th>Último acceso</th>' +
+            '</tr></thead>' +
+            '<tbody>' + rowsHtml + '</tbody>' +
+            '</table>';
+        }
+
+        drawStaffRows();
+        let staffSearchTimer = 0;
+        container.querySelector('#staff-dir-search').addEventListener('input', function () {
+          clearTimeout(staffSearchTimer);
+          staffSearchTimer = setTimeout(drawStaffRows, 100);
+        });
+        container.querySelector('#btn-refresh-staff').addEventListener('click', async function () {
+          const btn = container.querySelector('#btn-refresh-staff');
+          btn.disabled = true;
+          try {
+            const sdk = await CloudBridge.ensure();
+            if (sdk) await CloudBridge.waitForAuthReady(sdk);
+            if (CloudBridge.isReady(sdk)) {
+              await DataStore.syncFromFirestore(sdk, { skipReportsRead: true });
+              renderNav();
+              renderOwnerStaffPanel();
+              showToast('Lista de Staff actualizada.', 'success');
+            } else {
+              showToast('Sin conexión con la nube.', 'error');
+            }
+          } finally {
+            btn.disabled = false;
+          }
+        });
+      }
+
+      /* =====================================================================
          TRANSICION LOGIN <-> APP
          ===================================================================== */
       async function enterAuthenticatedApp() {
@@ -6209,9 +6369,13 @@
       function enterAuthScreen() {
         document.getElementById('app-shell').classList.add('hidden');
         document.getElementById('auth-screen').classList.remove('hidden');
-        const dv = document.getElementById('view-discord');
-        dv.innerHTML = '';
-        dv.classList.add('hidden');
+        ['view-discord', 'view-staff'].forEach(function (vid) {
+          const el = document.getElementById(vid);
+          if (el) {
+            el.innerHTML = '';
+            el.classList.add('hidden');
+          }
+        });
         document.getElementById('desktop-nav').innerHTML = '';
         document.getElementById('mobile-nav').innerHTML = '';
         setNotice('auth-feedback', '', '');
@@ -6220,6 +6384,7 @@
       function initStaticIcons() {
         document.getElementById('auth-logo-slot').innerHTML = fmaLogoSvg();
         document.getElementById('topbar-logo-slot').innerHTML = fmaLogoSvg();
+        document.getElementById('auth-info-icon-slot').innerHTML = iconSvg('info', 15);
         document.getElementById('chrome-icon-slot').innerHTML = iconSvg('external', 13);
         document.getElementById('logout-btn').innerHTML = iconSvg('logout', 18);
         document.getElementById('gallery-icon-slot').innerHTML = iconSvg('gallery', 17);
@@ -6528,19 +6693,21 @@
           openPbModal(tr.getAttribute('data-pb'));
         });
 
-        // Copiar PB con un toque desde cualquier vista (fase de captura para no abrir la fila)
+        // Copiar PB o ID con un toque desde cualquier vista (fase de captura para no abrir la fila)
         document.addEventListener('click', async function (e) {
-          const pbBtn = e.target.closest ? e.target.closest('[data-copy-pb]') : null;
-          if (!pbBtn) return;
+          const copyBtn = e.target.closest ? e.target.closest('[data-copy-pb], [data-copy-text]') : null;
+          if (!copyBtn) return;
           e.stopPropagation();
           e.preventDefault();
-          const pb = pbBtn.getAttribute('data-copy-pb');
-          if (!pb) return;
+          const pb = copyBtn.getAttribute('data-copy-pb');
+          const txt = pb || copyBtn.getAttribute('data-copy-text');
+          if (!txt) return;
+          const label = pb ? 'PB' : (copyBtn.getAttribute('data-copy-label') || 'Texto');
           try {
-            await copyText(pb);
-            showToast('PB copiado: ' + pb, 'success');
+            await copyText(txt);
+            showToast(label + ' copiado: ' + txt, 'success');
           } catch (err) {
-            showToast('No se pudo copiar el PB.', 'error');
+            showToast('No se pudo copiar.', 'error');
           }
         }, true);
 
@@ -6598,11 +6765,16 @@
         initStaticIcons();
         bindEvents();
         const introDone = runA24Intro();
+        await purgeLegacyAliasData();
         let restored = AuthService.restoreSession();
-        if (!restored && navigator.onLine) {
+        if (navigator.onLine) {
           const serverStatus = await AuthService.fetchDiscordStatus();
           if (serverStatus && serverStatus.connected && serverStatus.user) {
-            restored = await AuthService.completeDiscordStatus(serverStatus).catch(function () { return null; });
+            restored = await AuthService.completeDiscordStatus(serverStatus).catch(function () { return restored; });
+          } else if (restored && (!serverStatus || serverStatus.connected === false)) {
+            // Si la cookie de Discord ya no esta vigente en el servidor, pedir reingreso con Discord
+            restored = null;
+            await LocalVault.remove(STORAGE_KEYS.session);
           }
         }
         if (restored) {
@@ -6618,8 +6790,20 @@
           renderNav();
           if (state.activeTab === 'history') renderHistoryView();
           if (state.activeTab === 'players') renderPlayersView();
+          if (state.activeTab === 'staff' && isOwner()) renderOwnerStaffPanel();
+          if (state.activeTab === 'discord' && isOwner()) renderOwnerDiscordPanel();
           if (state.activeTab === 'new') renderNewSummary();
         } else {
+          // Cerrar cualquier sesion antigua de alias/Google que pudiera quedar en Firebase Auth
+          try {
+            const sdk = await CloudBridge.ensure();
+            if (sdk && sdk.auth && sdk.auth.currentUser) {
+              const curEmail = String(sdk.auth.currentUser.email || '').toLowerCase();
+              if (!curEmail.startsWith('dc_') || !curEmail.endsWith('@' + CLOUD_CONFIG.internalEmailDomain)) {
+                await sdk.authMod.signOut(sdk.auth);
+              }
+            }
+          } catch (e) {}
           enterAuthScreen();
           await introDone;
           maybeShowUpdate2027Modal();
