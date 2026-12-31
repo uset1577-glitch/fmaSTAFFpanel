@@ -2567,7 +2567,7 @@
   </div>
   <div class="app-root">
     <!-- ==================== AUTH SCREEN ==================== -->
-    <section id="auth-screen" class="auth-screen" aria-label="Acceso FMA Staff">
+    <section id="auth-screen" class="auth-screen hidden" aria-label="Acceso FMA Staff">
       <div class="auth-shell">
         <div class="auth-brand">
           <div class="auth-logo-wrap" id="auth-logo-slot"></div>
@@ -3712,12 +3712,20 @@
         },
 
         async fetchDiscordStatus() {
+          const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+          const timer = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 4500) : 0;
           try {
-            const resp = await fetch('/api/auth/status', { credentials: 'include' });
+            const resp = await fetch('/api/auth/status', {
+              credentials: 'include',
+              cache: 'no-store',
+              signal: ctrl ? ctrl.signal : undefined
+            });
             if (!resp.ok) return null;
             return await resp.json();
           } catch (e) {
             return null;
+          } finally {
+            if (timer) clearTimeout(timer);
           }
         },
 
@@ -6761,38 +6769,84 @@
         modal.classList.remove('hidden');
       }
 
+      function revealAppShell(session) {
+        state.session = session;
+        document.getElementById('auth-screen').classList.add('hidden');
+        document.getElementById('app-shell').classList.remove('hidden');
+        document.getElementById('header-alias').textContent = state.session.alias;
+        document.getElementById('header-role').textContent = isOwner() ? '· owner' : '· staff';
+        switchTab('new');
+        renderNav();
+      }
+
+      function refreshActiveView() {
+        renderNav();
+        if (state.activeTab === 'history') renderHistoryView();
+        if (state.activeTab === 'players') renderPlayersView();
+        if (state.activeTab === 'staff' && isOwner()) renderOwnerStaffPanel();
+        if (state.activeTab === 'discord' && isOwner()) renderOwnerDiscordPanel();
+        if (state.activeTab === 'new') renderNewSummary();
+      }
+
       async function boot() {
         initStaticIcons();
         bindEvents();
         const introDone = runA24Intro();
         await purgeLegacyAliasData();
         let restored = AuthService.restoreSession();
-        if (navigator.onLine) {
-          const serverStatus = await AuthService.fetchDiscordStatus();
-          if (serverStatus && serverStatus.connected && serverStatus.user) {
-            restored = await AuthService.completeDiscordStatus(serverStatus).catch(function () { return restored; });
-          } else if (restored && (!serverStatus || serverStatus.connected === false)) {
-            // Si la cookie de Discord ya no esta vigente en el servidor, pedir reingreso con Discord
-            restored = null;
-            await LocalVault.remove(STORAGE_KEYS.session);
-          }
-        }
+
         if (restored) {
-          state.session = restored;
-          document.getElementById('auth-screen').classList.add('hidden');
-          document.getElementById('app-shell').classList.remove('hidden');
-          document.getElementById('header-alias').textContent = state.session.alias;
-          document.getElementById('header-role').textContent = isOwner() ? '· owner' : '· staff';
-          switchTab('new');
+          // Mostrar directamente el panel bajo la intro para evitar cualquier destello de la pantalla de login
+          revealAppShell(restored);
+          const statusPromise = navigator.onLine ? AuthService.fetchDiscordStatus() : Promise.resolve(null);
           await introDone;
           maybeShowUpdate2027Modal();
+          const serverStatus = await statusPromise;
+          if (serverStatus && serverStatus.connected && serverStatus.user) {
+            const refreshed = await AuthService.completeDiscordStatus(serverStatus).catch(function () { return restored; });
+            state.session = refreshed;
+            document.getElementById('header-alias').textContent = state.session.alias;
+            document.getElementById('header-role').textContent = isOwner() ? '· owner' : '· staff';
+          } else if (serverStatus && serverStatus.connected === false) {
+            await AuthService.logout();
+            enterAuthScreen();
+            return;
+          }
           await DataStore.loadAll();
-          renderNav();
-          if (state.activeTab === 'history') renderHistoryView();
-          if (state.activeTab === 'players') renderPlayersView();
-          if (state.activeTab === 'staff' && isOwner()) renderOwnerStaffPanel();
-          if (state.activeTab === 'discord' && isOwner()) renderOwnerDiscordPanel();
-          if (state.activeTab === 'new') renderNewSummary();
+          refreshActiveView();
+          return;
+        }
+
+        const serverStatus = navigator.onLine ? await AuthService.fetchDiscordStatus() : null;
+        if (serverStatus && serverStatus.connected && serverStatus.user) {
+          const du = serverStatus.user;
+          if (du.role === 'owner' && Array.isArray(serverStatus.ownerDiscordIds)) {
+            state.ownerDiscordIds = serverStatus.ownerDiscordIds.slice();
+          } else {
+            state.ownerDiscordIds = [];
+          }
+          const cleanKey = (aliasKey(du.alias) || ('dc_' + du.discordId)).slice(0, 24);
+          revealAppShell({
+            alias: du.alias,
+            key: cleanKey === 'admin' ? ('dc_' + du.discordId.slice(0, 12)) : cleanKey,
+            role: du.role === 'owner' ? 'owner' : 'staff',
+            uid: 'dc_' + du.discordId,
+            discordId: du.discordId,
+            discordUsername: du.username || du.globalName || du.alias,
+            avatarUrl: du.avatarUrl || '',
+            email: serverStatus.fbBridge ? serverStatus.fbBridge.email : '',
+            authProvider: 'discord',
+            cloudLinked: false,
+            expiresAt: Date.now() + SESSION_TTL_MS
+          });
+          const syncPromise = AuthService.completeDiscordStatus(serverStatus).catch(function () { return state.session; });
+          await introDone;
+          maybeShowUpdate2027Modal();
+          state.session = await syncPromise;
+          document.getElementById('header-alias').textContent = state.session.alias;
+          document.getElementById('header-role').textContent = isOwner() ? '· owner' : '· staff';
+          await DataStore.loadAll();
+          refreshActiveView();
         } else {
           // Cerrar cualquier sesion antigua de alias/Google que pudiera quedar en Firebase Auth
           try {
