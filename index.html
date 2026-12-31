@@ -1986,6 +1986,143 @@
       flex-wrap: wrap;
     }
 
+    /* ================= MODAL ACTUALIZACION 2027 ================= */
+    .update-modal-backdrop {
+      z-index: 70;
+    }
+
+    .update-modal-dialog {
+      max-width: 520px;
+      border-color: rgba(168, 85, 247, 0.42);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(52, 211, 153, 0.14);
+    }
+
+    .update-hero {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .update-logo-box {
+      width: 52px;
+      height: 52px;
+      flex-shrink: 0;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(124, 58, 237, 0.24), rgba(16, 185, 129, 0.18));
+      border: 1px solid rgba(52, 211, 153, 0.34);
+      padding: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .update-logo-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .update-ny-card {
+      padding: 16px 18px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(124, 58, 237, 0.20) 0%, rgba(16, 185, 129, 0.14) 100%);
+      border: 1px solid rgba(52, 211, 153, 0.34);
+      margin-bottom: 18px;
+    }
+
+    .update-ny-heading {
+      margin: 0 0 6px;
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1.3;
+      background: linear-gradient(120deg, #e9d5ff 0%, #ffffff 48%, #6ee7b7 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .update-ny-text {
+      margin: 0;
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: var(--text-primary);
+    }
+
+    .update-section-label {
+      margin: 0 0 10px;
+      font-family: var(--font-display);
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      letter-spacing: 0.02em;
+    }
+
+    .update-list {
+      list-style: none;
+      margin: 0 0 20px;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .update-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      padding: 11px 13px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-input);
+      border: 1px solid var(--border-neutral);
+    }
+
+    .update-item-icon {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      background: rgba(16, 185, 129, 0.14);
+      color: var(--emerald-bright);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .update-item-title {
+      display: block;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      line-height: 1.35;
+      margin-bottom: 2px;
+    }
+
+    .update-item-desc {
+      display: block;
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: var(--text-secondary);
+    }
+
+    .update-modal-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-neutral);
+    }
+
+    .update-once-note {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
     /* ================= TOASTS ================= */
     .toast-region {
       position: fixed;
@@ -2621,6 +2758,59 @@
     </div>
   </div>
 
+  <!-- MODAL: ACTUALIZACION Y FELIZ ANIO NUEVO 2027 -->
+  <div id="update-modal" class="modal-backdrop update-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="update-modal-title">
+    <div class="modal-dialog update-modal-dialog">
+      <div class="modal-head">
+        <div class="update-hero">
+          <div class="update-logo-box">
+            <img src="/fma-logo.png" alt="Logo FMA Staff" decoding="async" />
+          </div>
+          <div>
+            <h3 class="modal-title" id="update-modal-title">Actualización!!</h3>
+            <p class="modal-subtitle">FMA Staff · Edición Año Nuevo 2027</p>
+          </div>
+        </div>
+        <button type="button" class="icon-btn" id="close-update-modal" aria-label="Cerrar"></button>
+      </div>
+
+      <div class="update-ny-card">
+        <h4 class="update-ny-heading">Feliz Año Nuevo 2027!!</h4>
+        <p class="update-ny-text">De parte de todo FMA Staff les deseamos un excelente año nuevo 2027 lleno de éxitos, buenas partidas y gran trabajo en equipo.</p>
+      </div>
+
+      <p class="update-section-label">Novedades de esta actualización</p>
+      <ul class="update-list">
+        <li class="update-item">
+          <span class="update-item-icon" id="upd-icon-1"></span>
+          <div>
+            <span class="update-item-title">Inicio de sesión directo con Discord</span>
+            <span class="update-item-desc">Ahora entras con un solo clic usando tu cuenta de Discord y tu rol de Staff se verifica automáticamente.</span>
+          </div>
+        </li>
+        <li class="update-item">
+          <span class="update-item-icon" id="upd-icon-2"></span>
+          <div>
+            <span class="update-item-title">Nuevo logo oficial y mensajes mejorados</span>
+            <span class="update-item-desc">Logo limpio de FMA Staff en el panel y en Discord, además de texto actualizado al copiar sanciones.</span>
+          </div>
+        </li>
+        <li class="update-item">
+          <span class="update-item-icon" id="upd-icon-3"></span>
+          <div>
+            <span class="update-item-title">Mayor velocidad y estabilidad</span>
+            <span class="update-item-desc">Mejor consumo de la nube para evitar bloqueos diarios y respaldo local automático al enviar reportes.</span>
+          </div>
+        </li>
+      </ul>
+
+      <div class="update-modal-foot">
+        <span class="update-once-note">Este aviso solo aparece una vez durante esta semana.</span>
+        <button type="button" class="btn btn-primary" id="btn-accept-update">Entendido, ¡Feliz 2027!</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="true"></div>
 
   <script>
@@ -2678,8 +2868,13 @@
         players: 'fma_players_v4',
         staffList: 'fma_staff_list_v4',
         seeded: 'fma_seeded_v2',
-        cleanReset: 'fma_clean_reset_v3'
+        cleanReset: 'fma_clean_reset_v3',
+        update2027Seen: 'fma_update_2027_v1_seen'
       };
+
+      // Ventana activa de 1 semana: 31 dic 2026 -> 7 ene 2027 (fin del dia)
+      const UPDATE_2027_START_MS = Date.UTC(2026, 11, 31, 0, 0, 0);
+      const UPDATE_2027_END_MS = Date.UTC(2027, 0, 8, 7, 59, 59);
 
       const FMA_SERVERS = ['DUEL', 'DUODUEL', 'FUTSAL', 'HUIRACOCHA', 'CANCHIS CANCHIS'];
       const SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 30;
@@ -6032,6 +6227,10 @@
         document.getElementById('players-search-icon').innerHTML = iconSvg('search', 16);
         document.getElementById('close-report-modal').innerHTML = iconSvg('x', 18);
         document.getElementById('close-pb-modal').innerHTML = iconSvg('x', 18);
+        document.getElementById('close-update-modal').innerHTML = iconSvg('x', 18);
+        document.getElementById('upd-icon-1').innerHTML = iconSvg('check', 14);
+        document.getElementById('upd-icon-2').innerHTML = iconSvg('check', 14);
+        document.getElementById('upd-icon-3').innerHTML = iconSvg('check', 14);
       }
 
       function bindEvents() {
@@ -6090,10 +6289,13 @@
         });
 
         // Modals
-        ['report-modal', 'pb-modal'].forEach(function (id) {
+        ['report-modal', 'pb-modal', 'update-modal'].forEach(function (id) {
           const el = document.getElementById(id);
           el.addEventListener('click', function (e) {
-            if (e.target === el) el.classList.add('hidden');
+            if (e.target === el) {
+              el.classList.add('hidden');
+              if (id === 'update-modal') markUpdate2027Seen();
+            }
           });
         });
         document.getElementById('close-report-modal').addEventListener('click', function () {
@@ -6102,10 +6304,22 @@
         document.getElementById('close-pb-modal').addEventListener('click', function () {
           document.getElementById('pb-modal').classList.add('hidden');
         });
+        document.getElementById('close-update-modal').addEventListener('click', function () {
+          document.getElementById('update-modal').classList.add('hidden');
+          markUpdate2027Seen();
+        });
+        document.getElementById('btn-accept-update').addEventListener('click', function () {
+          document.getElementById('update-modal').classList.add('hidden');
+          markUpdate2027Seen();
+        });
         document.addEventListener('keydown', function (e) {
           if (e.key === 'Escape') {
-            ['report-modal', 'pb-modal'].forEach(function (id) {
-              document.getElementById(id).classList.add('hidden');
+            ['report-modal', 'pb-modal', 'update-modal'].forEach(function (id) {
+              const modalEl = document.getElementById(id);
+              if (modalEl && !modalEl.classList.contains('hidden')) {
+                modalEl.classList.add('hidden');
+                if (id === 'update-modal') markUpdate2027Seen();
+              }
             });
           }
         });
@@ -6362,6 +6576,24 @@
         });
       }
 
+      function markUpdate2027Seen() {
+        try {
+          localStorage.setItem(STORAGE_KEYS.update2027Seen, String(Date.now()));
+        } catch (e) {}
+      }
+
+      function maybeShowUpdate2027Modal() {
+        const now = Date.now();
+        if (now < UPDATE_2027_START_MS || now > UPDATE_2027_END_MS) return;
+        try {
+          if (localStorage.getItem(STORAGE_KEYS.update2027Seen)) return;
+        } catch (e) {}
+        const modal = document.getElementById('update-modal');
+        if (!modal) return;
+        markUpdate2027Seen();
+        modal.classList.remove('hidden');
+      }
+
       async function boot() {
         initStaticIcons();
         bindEvents();
@@ -6381,6 +6613,7 @@
           document.getElementById('header-role').textContent = isOwner() ? '· owner' : '· staff';
           switchTab('new');
           await introDone;
+          maybeShowUpdate2027Modal();
           await DataStore.loadAll();
           renderNav();
           if (state.activeTab === 'history') renderHistoryView();
@@ -6389,6 +6622,7 @@
         } else {
           enterAuthScreen();
           await introDone;
+          maybeShowUpdate2027Modal();
         }
       }
 
