@@ -2224,6 +2224,23 @@
       color: var(--text-muted);
     }
 
+    .owner-check-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .owner-check-label input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--emerald-bright);
+      cursor: pointer;
+    }
+
     /* ================= TOASTS ================= */
     .toast-region {
       position: fixed;
@@ -2995,6 +3012,69 @@
     </div>
   </div>
 
+  <!-- MODAL: BIENVENIDA EXCLUSIVA OWNER / ADMIN (2 IDs AUTORIZADOS) -->
+  <div id="owner-welcome-modal" class="modal-backdrop update-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="owner-welcome-title">
+    <div class="modal-dialog update-modal-dialog">
+      <div class="modal-head">
+        <div class="update-hero">
+          <div class="update-logo-box">
+            <img src="/fma-logo.png" alt="Logo FMA Staff" decoding="async" />
+          </div>
+          <div>
+            <h3 class="modal-title" id="owner-welcome-title">Panel Owner · FMA Staff</h3>
+            <p class="modal-subtitle">Acceso maestro exclusivo para administradores</p>
+          </div>
+        </div>
+        <button type="button" class="icon-btn" id="close-owner-welcome-modal" aria-label="Cerrar"></button>
+      </div>
+
+      <div class="update-ny-card">
+        <h4 class="update-ny-heading" id="owner-welcome-heading">Bienvenido al Panel de Administración</h4>
+        <p class="update-ny-text">Has iniciado sesión con una de las dos cuentas Owner autorizadas de FMA Staff. Desde aquí controlas al equipo, los canales de Discord y los registros completos del servidor.</p>
+      </div>
+
+      <p class="update-section-label">Funciones exclusivas de tu cuenta Owner</p>
+      <ul class="update-list">
+        <li class="update-item">
+          <span class="update-item-icon" id="own-icon-1"></span>
+          <div>
+            <span class="update-item-title">Webhooks y canales de Discord</span>
+            <span class="update-item-desc">Configura, edita y prueba hasta 5 webhooks o foros donde se publican los reportes del staff.</span>
+          </div>
+        </li>
+        <li class="update-item">
+          <span class="update-item-icon" id="own-icon-2"></span>
+          <div>
+            <span class="update-item-title">Directorio completo de Staff</span>
+            <span class="update-item-desc">Visualiza todos los miembros registrados con Discord, su rango (Admin o Staff), ID copiable, reportes y última conexión.</span>
+          </div>
+        </li>
+        <li class="update-item">
+          <span class="update-item-icon" id="own-icon-3"></span>
+          <div>
+            <span class="update-item-title">Eliminación y respaldos totales</span>
+            <span class="update-item-desc">Borra reportes del historial si es necesario, sincroniza la nube al instante y exporta o restaura copias completas en JSON.</span>
+          </div>
+        </li>
+        <li class="update-item">
+          <span class="update-item-icon" id="own-icon-4"></span>
+          <div>
+            <span class="update-item-title">Supervisión general de moderación</span>
+            <span class="update-item-desc">Consulta todo el historial de sanciones, jugadores reincidentes por PB, borradores y estado de conexión en tiempo real.</span>
+          </div>
+        </li>
+      </ul>
+
+      <div class="update-modal-foot">
+        <label class="owner-check-label" for="chk-owner-welcome-hide">
+          <input type="checkbox" id="chk-owner-welcome-hide" />
+          <span>No volver a mostrar al iniciar</span>
+        </label>
+        <button type="button" class="btn btn-primary" id="btn-accept-owner-welcome">Entrar al panel Owner</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="true"></div>
 
   <script>
@@ -3054,7 +3134,9 @@
         seeded: 'fma_seeded_v2',
         cleanReset: 'fma_clean_reset_v3',
         discordOnlyMigration: 'fma_discord_only_v5',
-        update2027Seen: 'fma_update_2027_v1_seen'
+        update2027Seen: 'fma_update_2027_v1_seen',
+        ownerWelcomeHidden: 'fma_owner_welcome_v1_hidden',
+        ownerWelcomeSession: 'fma_owner_welcome_v1_session'
       };
 
       // Ventana activa de 1 semana: 31 dic 2026 -> 7 ene 2027 (fin del dia)
@@ -3908,6 +3990,7 @@
             try { await sdk.authMod.signOut(sdk.auth); } catch (e) {}
           }
           await LocalVault.remove(STORAGE_KEYS.session);
+          try { sessionStorage.removeItem(STORAGE_KEYS.ownerWelcomeSession); } catch (e) {}
           state.session = null;
           state.ownerDiscordIds = [];
           state._discordStaffSyncedThisTab = false;
@@ -6069,6 +6152,9 @@
         container.innerHTML =
           '<div class="view-header">' +
           '<h2 class="view-title">Conexión Discord</h2>' +
+          '<div class="header-actions">' +
+          '<button type="button" class="btn btn-ghost btn-sm" id="btn-open-owner-guide-discord">Guía Owner</button>' +
+          '</div>' +
           '</div>' +
 
           '<div class="panel discord-owner-wrap">' +
@@ -6254,6 +6340,13 @@
           showToast(res.cloudSaved ? 'Webhooks guardados en nube y caché cifrada.' : 'Webhooks guardados en caché cifrada.', 'success');
         });
 
+        const guideBtn = container.querySelector('#btn-open-owner-guide-discord');
+        if (guideBtn) {
+          guideBtn.addEventListener('click', function () {
+            showOwnerWelcomeModal(true);
+          });
+        }
+
         container.querySelector('#btn-sync-now').addEventListener('click', async function () {
           const btn = container.querySelector('#btn-sync-now');
           btn.disabled = true;
@@ -6349,6 +6442,7 @@
           '<div class="summary-strip">' +
           '<span class="summary-item"><strong>' + list.length + '</strong>registrados con Discord</span>' +
           (adminsCount > 0 ? '<span class="summary-item"><strong>' + adminsCount + '</strong>admins</span>' : '') +
+          '<button type="button" class="btn btn-ghost btn-sm" id="btn-open-owner-guide-staff">Guía Owner</button>' +
           '</div>' +
           '</div>' +
           '<div class="panel">' +
@@ -6428,6 +6522,13 @@
           clearTimeout(staffSearchTimer);
           staffSearchTimer = setTimeout(drawStaffRows, 100);
         });
+        const staffGuideBtn = container.querySelector('#btn-open-owner-guide-staff');
+        if (staffGuideBtn) {
+          staffGuideBtn.addEventListener('click', function () {
+            showOwnerWelcomeModal(true);
+          });
+        }
+
         container.querySelector('#btn-refresh-staff').addEventListener('click', async function () {
           const btn = container.querySelector('#btn-refresh-staff');
           btn.disabled = true;
@@ -6467,6 +6568,7 @@
         animateAppShellIn();
         await DataStore.loadAll();
         switchTab('new');
+        runStartupModals();
       }
 
       function enterAuthScreen() {
@@ -6501,9 +6603,14 @@
         document.getElementById('close-report-modal').innerHTML = iconSvg('x', 18);
         document.getElementById('close-pb-modal').innerHTML = iconSvg('x', 18);
         document.getElementById('close-update-modal').innerHTML = iconSvg('x', 18);
+        document.getElementById('close-owner-welcome-modal').innerHTML = iconSvg('x', 18);
         document.getElementById('upd-icon-1').innerHTML = iconSvg('check', 14);
         document.getElementById('upd-icon-2').innerHTML = iconSvg('check', 14);
         document.getElementById('upd-icon-3').innerHTML = iconSvg('check', 14);
+        document.getElementById('own-icon-1').innerHTML = iconSvg('link', 14);
+        document.getElementById('own-icon-2').innerHTML = iconSvg('users', 14);
+        document.getElementById('own-icon-3').innerHTML = iconSvg('inbox', 14);
+        document.getElementById('own-icon-4').innerHTML = iconSvg('check', 14);
       }
 
       function bindEvents() {
@@ -6562,12 +6669,17 @@
         });
 
         // Modals
-        ['report-modal', 'pb-modal', 'update-modal'].forEach(function (id) {
+        ['report-modal', 'pb-modal', 'update-modal', 'owner-welcome-modal'].forEach(function (id) {
           const el = document.getElementById(id);
           el.addEventListener('click', function (e) {
             if (e.target === el) {
-              el.classList.add('hidden');
-              if (id === 'update-modal') markUpdate2027Seen();
+              if (id === 'update-modal') {
+                closeUpdateModalAndContinue();
+              } else if (id === 'owner-welcome-modal') {
+                closeOwnerWelcomeModal();
+              } else {
+                el.classList.add('hidden');
+              }
             }
           });
         });
@@ -6577,21 +6689,22 @@
         document.getElementById('close-pb-modal').addEventListener('click', function () {
           document.getElementById('pb-modal').classList.add('hidden');
         });
-        document.getElementById('close-update-modal').addEventListener('click', function () {
-          document.getElementById('update-modal').classList.add('hidden');
-          markUpdate2027Seen();
-        });
-        document.getElementById('btn-accept-update').addEventListener('click', function () {
-          document.getElementById('update-modal').classList.add('hidden');
-          markUpdate2027Seen();
-        });
+        document.getElementById('close-update-modal').addEventListener('click', closeUpdateModalAndContinue);
+        document.getElementById('btn-accept-update').addEventListener('click', closeUpdateModalAndContinue);
+        document.getElementById('close-owner-welcome-modal').addEventListener('click', closeOwnerWelcomeModal);
+        document.getElementById('btn-accept-owner-welcome').addEventListener('click', closeOwnerWelcomeModal);
         document.addEventListener('keydown', function (e) {
           if (e.key === 'Escape') {
-            ['report-modal', 'pb-modal', 'update-modal'].forEach(function (id) {
+            ['report-modal', 'pb-modal', 'update-modal', 'owner-welcome-modal'].forEach(function (id) {
               const modalEl = document.getElementById(id);
               if (modalEl && !modalEl.classList.contains('hidden')) {
-                modalEl.classList.add('hidden');
-                if (id === 'update-modal') markUpdate2027Seen();
+                if (id === 'update-modal') {
+                  closeUpdateModalAndContinue();
+                } else if (id === 'owner-welcome-modal') {
+                  closeOwnerWelcomeModal();
+                } else {
+                  modalEl.classList.add('hidden');
+                }
               }
             });
           }
@@ -6863,14 +6976,69 @@
 
       function maybeShowUpdate2027Modal() {
         const now = Date.now();
-        if (now < UPDATE_2027_START_MS || now > UPDATE_2027_END_MS) return;
+        if (now < UPDATE_2027_START_MS || now > UPDATE_2027_END_MS) return false;
         try {
-          if (localStorage.getItem(STORAGE_KEYS.update2027Seen)) return;
+          if (localStorage.getItem(STORAGE_KEYS.update2027Seen)) return false;
         } catch (e) {}
         const modal = document.getElementById('update-modal');
-        if (!modal) return;
+        if (!modal) return false;
         markUpdate2027Seen();
         modal.classList.remove('hidden');
+        return true;
+      }
+
+      function showOwnerWelcomeModal(forceOpen) {
+        if (!isOwner()) return false;
+        if (!forceOpen) {
+          try {
+            if (localStorage.getItem(STORAGE_KEYS.ownerWelcomeHidden) === '1') return false;
+            if (sessionStorage.getItem(STORAGE_KEYS.ownerWelcomeSession) === '1') return false;
+          } catch (e) {}
+        }
+        const modal = document.getElementById('owner-welcome-modal');
+        if (!modal) return false;
+        const headingEl = document.getElementById('owner-welcome-heading');
+        if (headingEl && state.session && state.session.alias) {
+          headingEl.textContent = 'Bienvenido al centro Owner, ' + state.session.alias;
+        }
+        const hideChk = document.getElementById('chk-owner-welcome-hide');
+        if (hideChk) {
+          try {
+            hideChk.checked = localStorage.getItem(STORAGE_KEYS.ownerWelcomeHidden) === '1';
+          } catch (e) {
+            hideChk.checked = false;
+          }
+        }
+        modal.classList.remove('hidden');
+        return true;
+      }
+
+      function closeOwnerWelcomeModal() {
+        const modal = document.getElementById('owner-welcome-modal');
+        const hideChk = document.getElementById('chk-owner-welcome-hide');
+        if (hideChk && hideChk.checked) {
+          try { localStorage.setItem(STORAGE_KEYS.ownerWelcomeHidden, '1'); } catch (e) {}
+        } else {
+          try { localStorage.removeItem(STORAGE_KEYS.ownerWelcomeHidden); } catch (e) {}
+          try { sessionStorage.setItem(STORAGE_KEYS.ownerWelcomeSession, '1'); } catch (e) {}
+        }
+        if (modal) modal.classList.add('hidden');
+      }
+
+      function closeUpdateModalAndContinue() {
+        const modal = document.getElementById('update-modal');
+        if (modal) modal.classList.add('hidden');
+        markUpdate2027Seen();
+        if (isOwner()) {
+          showOwnerWelcomeModal(false);
+        }
+      }
+
+      function runStartupModals() {
+        const updateOpened = maybeShowUpdate2027Modal();
+        if (!updateOpened && isOwner()) {
+          showOwnerWelcomeModal(false);
+        }
       }
 
       function prepareAppShell(session, immediate) {
@@ -6923,7 +7091,7 @@
           }
           const statusPromise = navigator.onLine ? AuthService.fetchDiscordStatus() : Promise.resolve(null);
           await introDone;
-          maybeShowUpdate2027Modal();
+          runStartupModals();
           const serverStatus = await statusPromise;
           if (serverStatus && serverStatus.connected && serverStatus.user) {
             const refreshed = await AuthService.completeDiscordStatus(serverStatus).catch(function () { return restored; });
@@ -6963,7 +7131,7 @@
           }
           const syncPromise = AuthService.completeDiscordStatus(serverStatus).catch(function () { return state.session; });
           await introDone;
-          maybeShowUpdate2027Modal();
+          runStartupModals();
           state.session = await syncPromise;
           document.getElementById('header-alias').textContent = state.session.alias;
           document.getElementById('header-role').textContent = isOwner() ? '· owner' : '· staff';
