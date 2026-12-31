@@ -73,7 +73,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
         secure: true,
         sameSite: 'None',
         path: '/',
-        maxAge: 7 * 24 * 60 * 60,
+        maxAge: 30 * 24 * 60 * 60,
       }),
     ]);
     res.setHeader('Content-Type', 'text/html; charset=utf-8');

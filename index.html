@@ -2460,12 +2460,79 @@
       to { opacity: 1; transform: translate3d(0, 0, 0); }
     }
 
+    /* ================= TRANSICION DE ENTRADA DEL PANEL ================= */
+    #app-shell.app-preenter {
+      opacity: 0;
+      transform: translate3d(0, 14px, 0) scale(0.99);
+      pointer-events: none;
+    }
+
+    #app-shell.app-entering {
+      animation: appShellEnter 620ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    #app-shell.app-entering .topbar {
+      animation: appTopbarIn 520ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    }
+
+    #app-shell.app-entering .workspace {
+      animation: appWorkspaceIn 620ms cubic-bezier(0.16, 1, 0.3, 1) 70ms backwards;
+    }
+
+    .auth-screen.auth-entering .auth-shell {
+      animation: authShellEnter 520ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    }
+
+    @keyframes appShellEnter {
+      from {
+        opacity: 0;
+        transform: translate3d(0, 14px, 0) scale(0.99);
+      }
+      to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+      }
+    }
+
+    @keyframes appTopbarIn {
+      from {
+        opacity: 0;
+        transform: translate3d(0, -10px, 0);
+      }
+      to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+      }
+    }
+
+    @keyframes appWorkspaceIn {
+      from {
+        opacity: 0;
+        transform: translate3d(0, 16px, 0);
+      }
+      to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+      }
+    }
+
+    @keyframes authShellEnter {
+      from {
+        opacity: 0;
+        transform: translate3d(0, 14px, 0) scale(0.985);
+      }
+      to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+      }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
         animation-duration: 0.01ms !important;
         transition-duration: 0.01ms !important;
       }
-      .a24-eyebrow, .a24-rule, .a24-wordmark, .a24-sub {
+      .a24-eyebrow, .a24-rule, .a24-wordmark, .a24-sub, #app-shell.app-preenter {
         transform: none !important;
         opacity: 1 !important;
       }
@@ -3707,6 +3774,7 @@
             cloudLinked: !!fbUid,
             expiresAt: Date.now() + SESSION_TTL_MS
           };
+          try { writeJson(STORAGE_KEYS.session, session); } catch (e) {}
           await LocalVault.set(STORAGE_KEYS.session, session);
           return session;
         },
@@ -3798,18 +3866,36 @@
           return await this.completeDiscordStatus(statusData);
         },
 
-        restoreSession() {
-          const s = readJson(STORAGE_KEYS.session, null);
+        validateDiscordSessionObj(s) {
           if (!s || !s.alias || s.authProvider !== 'discord' || !s.discordId) {
-            try { localStorage.removeItem(STORAGE_KEYS.session); } catch (e) {}
             return null;
           }
           if (s.expiresAt && Date.now() > s.expiresAt) {
-            try { localStorage.removeItem(STORAGE_KEYS.session); } catch (e) {}
             return null;
           }
           s.role = s.role === 'owner' ? 'owner' : 'staff';
           return s;
+        },
+
+        restoreSession() {
+          const valid = this.validateDiscordSessionObj(readJson(STORAGE_KEYS.session, null));
+          if (!valid) {
+            try { localStorage.removeItem(STORAGE_KEYS.session); } catch (e) {}
+            return null;
+          }
+          return valid;
+        },
+
+        async restoreSessionAsync() {
+          const syncValid = this.restoreSession();
+          if (syncValid) return syncValid;
+          const idbRaw = await LocalVault.get(STORAGE_KEYS.session, null);
+          const idbValid = this.validateDiscordSessionObj(idbRaw);
+          if (idbValid) {
+            try { writeJson(STORAGE_KEYS.session, idbValid); } catch (e) {}
+            return idbValid;
+          }
+          return null;
         },
 
         async logout() {
@@ -6365,18 +6451,32 @@
       /* =====================================================================
          TRANSICION LOGIN <-> APP
          ===================================================================== */
+      function animateAppShellIn() {
+        const shell = document.getElementById('app-shell');
+        if (!shell) return;
+        shell.classList.remove('hidden', 'app-preenter', 'app-entering');
+        void shell.offsetWidth;
+        shell.classList.add('app-entering');
+      }
+
       async function enterAuthenticatedApp() {
         document.getElementById('auth-screen').classList.add('hidden');
-        document.getElementById('app-shell').classList.remove('hidden');
+        document.getElementById('auth-screen').classList.remove('auth-entering');
         document.getElementById('header-alias').textContent = state.session.alias;
         document.getElementById('header-role').textContent = isOwner() ? '· owner' : '· staff';
+        animateAppShellIn();
         await DataStore.loadAll();
         switchTab('new');
       }
 
       function enterAuthScreen() {
-        document.getElementById('app-shell').classList.add('hidden');
-        document.getElementById('auth-screen').classList.remove('hidden');
+        const shell = document.getElementById('app-shell');
+        const auth = document.getElementById('auth-screen');
+        shell.classList.add('hidden');
+        shell.classList.remove('app-preenter', 'app-entering');
+        auth.classList.remove('hidden', 'auth-entering');
+        void auth.offsetWidth;
+        auth.classList.add('auth-entering');
         ['view-discord', 'view-staff'].forEach(function (vid) {
           const el = document.getElementById(vid);
           if (el) {
@@ -6721,9 +6821,12 @@
 
       }
 
-      function runA24Intro() {
+      function runA24Intro(onLeaving) {
         const overlay = document.getElementById('a24-intro');
-        if (!overlay) return Promise.resolve();
+        if (!overlay) {
+          if (typeof onLeaving === 'function') onLeaving();
+          return Promise.resolve();
+        }
         const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         overlay.classList.remove('hidden');
         const prevOverflow = document.body.style.overflow;
@@ -6740,6 +6843,7 @@
         const fadeMs = reduced ? 200 : 600;
         return new Promise(function (resolve) {
           setTimeout(function () {
+            if (typeof onLeaving === 'function') onLeaving();
             overlay.classList.add('leaving');
             setTimeout(function () {
               document.removeEventListener('keydown', blockKeys, true);
@@ -6769,10 +6873,18 @@
         modal.classList.remove('hidden');
       }
 
-      function revealAppShell(session) {
+      function prepareAppShell(session, immediate) {
         state.session = session;
-        document.getElementById('auth-screen').classList.add('hidden');
-        document.getElementById('app-shell').classList.remove('hidden');
+        const auth = document.getElementById('auth-screen');
+        const shell = document.getElementById('app-shell');
+        auth.classList.add('hidden');
+        auth.classList.remove('auth-entering');
+        shell.classList.remove('hidden', 'app-entering');
+        if (immediate) {
+          animateAppShellIn();
+        } else {
+          shell.classList.add('app-preenter');
+        }
         document.getElementById('header-alias').textContent = state.session.alias;
         document.getElementById('header-role').textContent = isOwner() ? '· owner' : '· staff';
         switchTab('new');
@@ -6791,13 +6903,24 @@
       async function boot() {
         initStaticIcons();
         bindEvents();
-        const introDone = runA24Intro();
+        let introLeavingFired = false;
+        let pendingIntroReveal = null;
+        const introDone = runA24Intro(function () {
+          introLeavingFired = true;
+          if (typeof pendingIntroReveal === 'function') {
+            pendingIntroReveal();
+            pendingIntroReveal = null;
+          }
+        });
+
         await purgeLegacyAliasData();
-        let restored = AuthService.restoreSession();
+        let restored = await AuthService.restoreSessionAsync();
 
         if (restored) {
-          // Mostrar directamente el panel bajo la intro para evitar cualquier destello de la pantalla de login
-          revealAppShell(restored);
+          prepareAppShell(restored, introLeavingFired);
+          if (!introLeavingFired) {
+            pendingIntroReveal = function () { animateAppShellIn(); };
+          }
           const statusPromise = navigator.onLine ? AuthService.fetchDiscordStatus() : Promise.resolve(null);
           await introDone;
           maybeShowUpdate2027Modal();
@@ -6807,10 +6930,6 @@
             state.session = refreshed;
             document.getElementById('header-alias').textContent = state.session.alias;
             document.getElementById('header-role').textContent = isOwner() ? '· owner' : '· staff';
-          } else if (serverStatus && serverStatus.connected === false) {
-            await AuthService.logout();
-            enterAuthScreen();
-            return;
           }
           await DataStore.loadAll();
           refreshActiveView();
@@ -6826,7 +6945,7 @@
             state.ownerDiscordIds = [];
           }
           const cleanKey = (aliasKey(du.alias) || ('dc_' + du.discordId)).slice(0, 24);
-          revealAppShell({
+          prepareAppShell({
             alias: du.alias,
             key: cleanKey === 'admin' ? ('dc_' + du.discordId.slice(0, 12)) : cleanKey,
             role: du.role === 'owner' ? 'owner' : 'staff',
@@ -6838,7 +6957,10 @@
             authProvider: 'discord',
             cloudLinked: false,
             expiresAt: Date.now() + SESSION_TTL_MS
-          });
+          }, introLeavingFired);
+          if (!introLeavingFired) {
+            pendingIntroReveal = function () { animateAppShellIn(); };
+          }
           const syncPromise = AuthService.completeDiscordStatus(serverStatus).catch(function () { return state.session; });
           await introDone;
           maybeShowUpdate2027Modal();
@@ -6858,7 +6980,11 @@
               }
             }
           } catch (e) {}
-          enterAuthScreen();
+          if (introLeavingFired) {
+            enterAuthScreen();
+          } else {
+            pendingIntroReveal = function () { enterAuthScreen(); };
+          }
           await introDone;
           maybeShowUpdate2027Modal();
         }

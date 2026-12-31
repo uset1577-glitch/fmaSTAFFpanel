@@ -107,7 +107,7 @@ app.get(['/auth/callback', '/auth/callback/'], async (req, res) => {
 
     res.cookie(SESSION_COOKIE_NAME, sessionToken, {
       ...BASE_COOKIE_OPTIONS,
-      maxAge: 7 * 24 * 60 * 60 * 1000,
+      maxAge: 30 * 24 * 60 * 60 * 1000,
     });
     res.type('html').send(renderOAuthCallbackHtml(true));
   } catch (err) {
