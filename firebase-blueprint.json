@@ -105,6 +105,22 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["discordWebhookUrl", "webhooks", "activeCount", "status", "updatedByUid", "updatedAt"]
+    },
+    "GlobalAnnouncement": {
+      "title": "GlobalAnnouncement",
+      "description": "Anuncio global publicado por los Owners para todo el equipo FMA Staff.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 32, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "message": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "priority": { "type": "string", "enum": ["info", "importante", "urgente"] },
+        "active": { "type": "boolean" },
+        "authorAlias": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "updatedByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "message", "priority", "active", "authorAlias", "updatedByUid", "updatedAt"]
     }
   },
   "firestore": {
@@ -130,7 +146,7 @@
     },
     "/config/{configId}": {
       "schema": { "$ref": "#/entities/DiscordConfig" },
-      "description": "Registro único discord con los webhooks; escritura exclusiva para owner/ADMIN."
+      "description": "Documentos de configuración (discord webhooks y announcement global); escritura exclusiva para owner/ADMIN."
     }
   }
 }

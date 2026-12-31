@@ -2241,6 +2241,286 @@
       cursor: pointer;
     }
 
+    /* ================= ANUNCIO GLOBAL PARA EL EQUIPO ================= */
+    .global-announce-banner {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 14px 16px;
+      margin-bottom: 18px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(124, 58, 237, 0.16) 0%, rgba(16, 185, 129, 0.10) 100%);
+      border: 1px solid rgba(168, 85, 247, 0.36);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
+    }
+
+    .global-announce-banner.prio-importante {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.16) 0%, rgba(124, 58, 237, 0.12) 100%);
+      border-color: rgba(52, 211, 153, 0.44);
+    }
+
+    .global-announce-banner.prio-urgente {
+      background: linear-gradient(135deg, rgba(239, 68, 68, 0.18) 0%, rgba(124, 58, 237, 0.14) 100%);
+      border-color: rgba(248, 113, 113, 0.50);
+    }
+
+    .global-announce-main {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .global-announce-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-sm);
+      background: rgba(168, 85, 247, 0.20);
+      color: #e9d5ff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .global-announce-banner.prio-importante .global-announce-icon {
+      background: rgba(16, 185, 129, 0.20);
+      color: #6ee7b7;
+    }
+
+    .global-announce-banner.prio-urgente .global-announce-icon {
+      background: rgba(239, 68, 68, 0.22);
+      color: #fca5a5;
+    }
+
+    .global-announce-body {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .global-announce-head {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .global-announce-tag {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #ddd6fe;
+    }
+
+    .global-announce-banner.prio-importante .global-announce-tag { color: #6ee7b7; }
+    .global-announce-banner.prio-urgente .global-announce-tag { color: #fca5a5; }
+
+    .global-announce-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.3;
+    }
+
+    .global-announce-msg {
+      margin: 0;
+      font-size: 13.5px;
+      line-height: 1.5;
+      color: var(--text-secondary);
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .global-announce-meta {
+      margin-top: 6px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .announce-composer {
+      margin-bottom: 18px;
+    }
+
+    .announce-composer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .announce-composer-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.5fr) minmax(170px, 0.7fr);
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .announce-status-tag {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .announce-status-tag.active {
+      color: var(--emerald-bright);
+    }
+
+    /* ================= ESTADISTICAS Y RANKING OWNER ================= */
+    .period-tabs {
+      display: inline-flex;
+      gap: 4px;
+      padding: 4px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-neutral);
+      border-radius: var(--radius-sm);
+    }
+
+    .period-tab {
+      min-height: 34px;
+      padding: 0 12px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      transition: background-color 150ms var(--ease), color 150ms var(--ease);
+      white-space: nowrap;
+    }
+
+    .period-tab:hover {
+      color: var(--text-primary);
+    }
+
+    .period-tab.active {
+      background: linear-gradient(135deg, #6d28d9 0%, #059669 100%);
+      color: #ffffff;
+    }
+
+    .stats-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .stats-kpi-card {
+      padding: 16px 18px;
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-neutral);
+    }
+
+    .stats-kpi-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .stats-kpi-value {
+      font-family: var(--font-display);
+      font-size: 24px;
+      font-weight: 700;
+      line-height: 1.15;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
+    }
+
+    .stats-kpi-sub {
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      line-height: 1.35;
+    }
+
+    .stats-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 18px;
+    }
+
+    .stats-bar-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .stats-bar-row {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .stats-bar-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13px;
+    }
+
+    .stats-bar-name {
+      color: var(--text-primary);
+      font-weight: 600;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .stats-bar-count {
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+
+    .stats-bar-track {
+      height: 7px;
+      border-radius: 4px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-neutral);
+      overflow: hidden;
+    }
+
+    .stats-bar-fill {
+      height: 100%;
+      border-radius: 4px;
+      background: linear-gradient(90deg, #7c3aed 0%, #10b981 100%);
+      transition: width 320ms var(--ease);
+    }
+
+    .rank-num {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .rank-num.top {
+      color: var(--emerald-bright);
+    }
+
+    @media (max-width: 960px) {
+      .stats-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .stats-grid-2 { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 640px) {
+      .announce-composer-grid { grid-template-columns: 1fr; }
+      .stats-kpi-grid { grid-template-columns: 1fr; }
+    }
+
     /* ================= TOASTS ================= */
     .toast-region {
       position: fixed;
@@ -2716,6 +2996,9 @@
       <nav id="mobile-nav" class="mobile-nav" aria-label="Navegación móvil"></nav>
 
       <main class="workspace">
+        <!-- BANNER GLOBAL DE ANUNCIOS DEL EQUIPO -->
+        <div id="global-announcement-banner" class="hidden" role="region" aria-label="Anuncio global del equipo"></div>
+
         <!-- VIEW: NUEVA SANCION -->
         <section id="view-new" class="view-section">
           <div class="view-header">
@@ -2922,6 +3205,9 @@
           </div>
         </section>
 
+        <!-- VIEW: ESTADISTICAS Y RANKING (EXCLUSIVO 2 ADMINS - SE RENDERIZA SOLO SI ES OWNER) -->
+        <section id="view-stats" class="view-section hidden"></section>
+
         <!-- VIEW: STAFF REGISTRADOS (EXCLUSIVO 2 ADMINS - SE RENDERIZA SOLO SI ES OWNER) -->
         <section id="view-staff" class="view-section hidden"></section>
 
@@ -3045,22 +3331,22 @@
         <li class="update-item">
           <span class="update-item-icon" id="own-icon-2"></span>
           <div>
-            <span class="update-item-title">Directorio completo de Staff</span>
-            <span class="update-item-desc">Visualiza todos los miembros registrados con Discord, su rango (Admin o Staff), ID copiable, reportes y última conexión.</span>
+            <span class="update-item-title">Directorio y anuncios globales al Staff</span>
+            <span class="update-item-desc">Visualiza todos los miembros registrados con Discord, su rango y publica avisos globales visibles para todo el equipo.</span>
           </div>
         </li>
         <li class="update-item">
           <span class="update-item-icon" id="own-icon-3"></span>
           <div>
-            <span class="update-item-title">Eliminación y respaldos totales</span>
-            <span class="update-item-desc">Borra reportes del historial si es necesario, sincroniza la nube al instante y exporta o restaura copias completas en JSON.</span>
+            <span class="update-item-title">Estadísticas y ranking del equipo</span>
+            <span class="update-item-desc">Consulta quién envía más reportes por semana, mes o total, servidores con más actividad y motivos más frecuentes.</span>
           </div>
         </li>
         <li class="update-item">
           <span class="update-item-icon" id="own-icon-4"></span>
           <div>
-            <span class="update-item-title">Supervisión general de moderación</span>
-            <span class="update-item-desc">Consulta todo el historial de sanciones, jugadores reincidentes por PB, borradores y estado de conexión en tiempo real.</span>
+            <span class="update-item-title">Control total, eliminación y respaldos</span>
+            <span class="update-item-desc">Borra reportes del historial si es necesario, sincroniza la nube y exporta o restaura copias completas en JSON.</span>
           </div>
         </li>
       </ul>
@@ -3136,7 +3422,9 @@
         discordOnlyMigration: 'fma_discord_only_v5',
         update2027Seen: 'fma_update_2027_v1_seen',
         ownerWelcomeHidden: 'fma_owner_welcome_v1_hidden',
-        ownerWelcomeSession: 'fma_owner_welcome_v1_session'
+        ownerWelcomeSession: 'fma_owner_welcome_v1_session',
+        announcement: 'fma_announcement_v1',
+        announcementDismissed: 'fma_announcement_dismissed_v1'
       };
 
       // Ventana activa de 1 semana: 31 dic 2026 -> 7 ene 2027 (fin del dia)
@@ -3179,7 +3467,9 @@
           send: '<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
           trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
           edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
-          external: '<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>'
+          external: '<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>',
+          chart: '<path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
+          megaphone: '<path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>'
         };
         return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (paths[name] || '') + '</svg>';
       }
@@ -3731,6 +4021,9 @@
         ownerDiscordIds: [],
         _discordStaffSyncedThisTab: false,
         webhooksCache: [],
+        announcement: null,
+        statsPeriod: '7d',
+        _statsCloudSynced: false,
         syncStatus: 'offline',
         syncDetail: '',
         syncQueueCount: 0,
@@ -3994,6 +4287,7 @@
           state.session = null;
           state.ownerDiscordIds = [];
           state._discordStaffSyncedThisTab = false;
+          state._statsCloudSynced = false;
           state.editingDraftId = null;
           clearEvidenceItems();
         }
@@ -4118,11 +4412,12 @@
           await purgeLegacyAliasData();
 
           // 1) Cargar primero desde Capa 2 (IndexedDB + fallback localStorage) para respuesta instantanea offline
-          const [cachedReports, cachedDrafts, cachedQueue, cachedStaff] = await Promise.all([
+          const [cachedReports, cachedDrafts, cachedQueue, cachedStaff, cachedAnn] = await Promise.all([
             LocalVault.get(STORAGE_KEYS.reports, []),
             LocalVault.get(STORAGE_KEYS.drafts, []),
             LocalVault.readQueue(),
-            LocalVault.get(STORAGE_KEYS.staffList, [])
+            LocalVault.get(STORAGE_KEYS.staffList, []),
+            LocalVault.get(STORAGE_KEYS.announcement, null)
           ]);
           state.reports = (Array.isArray(cachedReports) ? cachedReports : []).map(normalizeStoredReport).sort(function (a, b) {
             return (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0);
@@ -4133,6 +4428,8 @@
           state.staffUsers = (Array.isArray(cachedStaff) ? cachedStaff : []).filter(function (u) {
             return u && u.authProvider === 'discord' && u.discordId;
           });
+          state.announcement = this.normalizeAnnouncement(cachedAnn);
+          renderGlobalAnnouncementBanner();
           state.syncQueueCount = cachedQueue.length;
           state.webhooksCache = await this.loadEncryptedWebhooksLocal();
 
@@ -4281,6 +4578,27 @@
               CloudBridge.handleFirestoreError(cfgErr, OperationType.GET, 'config/discord', sdk);
             }
 
+            // Descargar anuncio global vigente para todo el equipo
+            try {
+              const aSnap = await getDoc(doc(sdk.db, 'config', 'announcement'));
+              if (aSnap.exists()) {
+                const x = aSnap.data();
+                state.announcement = this.normalizeAnnouncement({
+                  id: x.id || 'announcement',
+                  title: x.title,
+                  message: x.message,
+                  priority: x.priority,
+                  active: !!x.active,
+                  authorAlias: x.authorAlias,
+                  updatedAt: tsToIso(x.updatedAt)
+                });
+                await LocalVault.set(STORAGE_KEYS.announcement, state.announcement);
+                renderGlobalAnnouncementBanner();
+              }
+            } catch (annErr) {
+              CloudBridge.handleFirestoreError(annErr, OperationType.GET, 'config/announcement', sdk);
+            }
+
             setSyncState('cloud', '');
           } catch (err) {
             CloudBridge.handleFirestoreError(err, OperationType.LIST, 'reports', sdk);
@@ -4338,6 +4656,7 @@
                 renderNav();
                 if (state.activeTab === 'history') renderHistoryView();
                 if (state.activeTab === 'players') renderPlayersView();
+                if (state.activeTab === 'stats' && isOwner()) renderOwnerStatsPanel();
                 if (state.activeTab === 'new') renderNewSummary();
                 setSyncState('cloud', '');
               });
@@ -4348,6 +4667,31 @@
             }
           );
           CloudBridge._unsubs.push(rUnsub);
+
+          const { doc } = sdk.fsMod;
+          const aUnsub = onSnapshot(
+            doc(sdk.db, 'config', 'announcement'),
+            function (snap) {
+              if (!snap.exists()) return;
+              const x = snap.data();
+              state.announcement = self.normalizeAnnouncement({
+                id: x.id || 'announcement',
+                title: x.title,
+                message: x.message,
+                priority: x.priority,
+                active: !!x.active,
+                authorAlias: x.authorAlias,
+                updatedAt: tsToIso(x.updatedAt)
+              });
+              LocalVault.set(STORAGE_KEYS.announcement, state.announcement);
+              renderGlobalAnnouncementBanner();
+              if (state.activeTab === 'staff' && isOwner()) renderOwnerStaffPanel();
+            },
+            function (err) {
+              CloudBridge.handleFirestoreError(err, OperationType.GET, 'config/announcement', sdk);
+            }
+          );
+          CloudBridge._unsubs.push(aUnsub);
         },
 
         async writeReportToCloud(sdk, report) {
@@ -4565,6 +4909,8 @@
                   await deleteDoc(doc(sdk.db, 'drafts', item.id));
                 } else if (item.type === 'save_config' && isOwner() && Array.isArray(item.payload)) {
                   await this.writeWebhooksCloud(sdk, item.payload);
+                } else if (item.type === 'save_announcement' && isOwner() && item.payload) {
+                  await this.writeAnnouncementCloud(sdk, item.payload);
                 }
                 await LocalVault.dequeue(item.qid);
                 okCount += 1;
@@ -4681,6 +5027,63 @@
           }
           await LocalVault.enqueue({ type: 'save_config', id: 'discord', payload: normalized });
           setSyncState(navigator.onLine ? 'error' : 'offline', 'Webhook en cola');
+          return { cloudSaved: false };
+        },
+
+        normalizeAnnouncement(raw) {
+          if (!raw || typeof raw !== 'object') return null;
+          const title = String(raw.title || '').trim().slice(0, 80);
+          const message = String(raw.message || '').trim().slice(0, 600);
+          if (!title && !message) return null;
+          const prio = ['info', 'importante', 'urgente'].includes(raw.priority) ? raw.priority : 'info';
+          return {
+            id: 'announcement',
+            title: title || 'Aviso del equipo',
+            message: message || title,
+            priority: prio,
+            active: !!raw.active,
+            authorAlias: String(raw.authorAlias || 'OWNER').trim().slice(0, 32) || 'OWNER',
+            updatedAt: raw.updatedAt || new Date().toISOString()
+          };
+        },
+
+        async writeAnnouncementCloud(sdk, ann) {
+          const { doc, setDoc, serverTimestamp } = sdk.fsMod;
+          await setDoc(doc(sdk.db, 'config', 'announcement'), {
+            id: 'announcement',
+            title: String(ann.title || 'Aviso del equipo').trim().slice(0, 80) || 'Aviso del equipo',
+            message: String(ann.message || ann.title || 'Sin detalles').trim().slice(0, 600) || 'Sin detalles',
+            priority: ['info', 'importante', 'urgente'].includes(ann.priority) ? ann.priority : 'info',
+            active: !!ann.active,
+            authorAlias: String(ann.authorAlias || 'OWNER').trim().slice(0, 32) || 'OWNER',
+            updatedByUid: sdk.auth.currentUser.uid,
+            updatedAt: serverTimestamp()
+          });
+        },
+
+        async saveAnnouncementOwner(raw) {
+          if (!isOwner()) throw new Error('Acceso exclusivo del owner.');
+          const normalized = this.normalizeAnnouncement(Object.assign({}, raw, {
+            authorAlias: (state.session && state.session.alias) ? state.session.alias : 'OWNER',
+            updatedAt: new Date().toISOString()
+          }));
+          if (!normalized) throw new Error('Escribe al menos un título o mensaje para el anuncio.');
+          state.announcement = normalized;
+          try { writeJson(STORAGE_KEYS.announcement, normalized); } catch (e) {}
+          await LocalVault.set(STORAGE_KEYS.announcement, normalized);
+          renderGlobalAnnouncementBanner();
+
+          const sdk = await CloudBridge.ensure();
+          if (CloudBridge.isReady(sdk)) {
+            try {
+              await this.writeAnnouncementCloud(sdk, normalized);
+              setSyncState('cloud', '');
+              return { cloudSaved: true };
+            } catch (err) {
+              CloudBridge.handleFirestoreError(err, OperationType.WRITE, 'config/announcement', sdk);
+            }
+          }
+          await LocalVault.enqueue({ type: 'save_announcement', id: 'announcement', payload: normalized });
           return { cloudSaved: false };
         },
 
@@ -5386,8 +5789,9 @@
           { id: 'players', label: 'Jugadores', icon: 'users' },
           { id: 'drafts', label: 'Pendientes', icon: 'inbox', count: state.drafts.length }
         ];
-        // SOLO LAS 2 CUENTAS ADMIN (role owner) VEN STAFF REGISTRADOS Y CONEXION DISCORD
+        // SOLO LAS 2 CUENTAS ADMIN (role owner) VEN ESTADISTICAS, STAFF REGISTRADOS Y CONEXION DISCORD
         if (isOwner()) {
+          items.push({ id: 'stats', label: 'Estadísticas', icon: 'chart', ownerOnly: true });
           items.push({ id: 'staff', label: 'Staff registrados', icon: 'users', count: state.staffUsers.length, ownerOnly: true });
           items.push({ id: 'discord', label: 'Conexión Discord', icon: 'link', ownerOnly: true });
         }
@@ -5417,7 +5821,7 @@
       }
 
       function switchTab(tabId) {
-        if ((tabId === 'discord' || tabId === 'staff') && !isOwner()) tabId = 'new';
+        if ((tabId === 'discord' || tabId === 'staff' || tabId === 'stats') && !isOwner()) tabId = 'new';
         state.activeTab = tabId;
         state.confirmDeleteReportId = null;
         state.confirmDeleteDraftId = null;
@@ -5441,6 +5845,8 @@
           renderPlayersView();
         } else if (tabId === 'drafts') {
           renderDraftsView();
+        } else if (tabId === 'stats' && isOwner()) {
+          renderOwnerStatsPanel();
         } else if (tabId === 'staff' && isOwner()) {
           renderOwnerStaffPanel();
         } else if (tabId === 'discord' && isOwner()) {
@@ -6404,6 +6810,337 @@
       }
 
       /* =====================================================================
+         BANNER GLOBAL DE ANUNCIOS DEL EQUIPO (VISIBLE PARA TODO EL STAFF)
+         ===================================================================== */
+      function renderGlobalAnnouncementBanner() {
+        const host = document.getElementById('global-announcement-banner');
+        if (!host) return;
+        const ann = state.announcement;
+        if (!ann || !ann.active || !ann.title) {
+          host.innerHTML = '';
+          host.className = 'hidden';
+          return;
+        }
+        const stamp = String(ann.updatedAt || '') + '|' + ann.title + '|' + ann.message;
+        try {
+          if (localStorage.getItem(STORAGE_KEYS.announcementDismissed) === stamp) {
+            host.innerHTML = '';
+            host.className = 'hidden';
+            return;
+          }
+        } catch (e) {}
+
+        const prioClass = ann.priority === 'urgente' ? 'prio-urgente' : (ann.priority === 'importante' ? 'prio-importante' : 'prio-info');
+        const prioLabel = ann.priority === 'urgente' ? 'Aviso urgente' : (ann.priority === 'importante' ? 'Aviso importante' : 'Anuncio del equipo');
+        host.className = 'global-announce-banner ' + prioClass;
+        host.innerHTML =
+          '<div class="global-announce-main">' +
+          '<span class="global-announce-icon">' + iconSvg('megaphone', 17) + '</span>' +
+          '<div class="global-announce-body">' +
+          '<div class="global-announce-head">' +
+          '<span class="global-announce-tag">' + prioLabel + '</span>' +
+          '<h3 class="global-announce-title">' + escapeHtml(ann.title) + '</h3>' +
+          '</div>' +
+          '<p class="global-announce-msg">' + escapeHtml(ann.message) + '</p>' +
+          '<div class="global-announce-meta">Publicado por ' + escapeHtml(ann.authorAlias || 'Owner') + ' · ' + escapeHtml(formatDate(ann.updatedAt)) + '</div>' +
+          '</div>' +
+          '</div>' +
+          '<button type="button" class="btn btn-ghost btn-sm" id="btn-dismiss-global-ann">Ocultar</button>';
+
+        const dismissBtn = host.querySelector('#btn-dismiss-global-ann');
+        if (dismissBtn) {
+          dismissBtn.addEventListener('click', function () {
+            try { localStorage.setItem(STORAGE_KEYS.announcementDismissed, stamp); } catch (e) {}
+            host.innerHTML = '';
+            host.className = 'hidden';
+          });
+        }
+      }
+
+      /* =====================================================================
+         MENU EXCLUSIVO "ESTADISTICAS Y RANKING" (SOLO 2 CUENTAS OWNER)
+         ===================================================================== */
+      function renderOwnerStatsPanel() {
+        const container = document.getElementById('view-stats');
+        if (!isOwner()) {
+          container.innerHTML = '';
+          container.classList.add('hidden');
+          return;
+        }
+
+        const period = ['7d', '30d', 'all'].includes(state.statsPeriod) ? state.statsPeriod : '7d';
+        const nowMs = Date.now();
+        const cutoffMs = period === '7d'
+          ? nowMs - (7 * 24 * 60 * 60 * 1000)
+          : (period === '30d' ? nowMs - (30 * 24 * 60 * 60 * 1000) : 0);
+
+        const reports = (state.reports || []).filter(function (r) {
+          if (!cutoffMs) return true;
+          const t = Date.parse(r.createdAt) || 0;
+          return t >= cutoffMs;
+        });
+
+        const total = reports.length;
+        let graves = 0;
+        let medias = 0;
+        let leves = 0;
+
+        const byStaff = new Map();
+        const byServer = new Map();
+        const byReason = new Map();
+        const byType = new Map();
+
+        FMA_SERVERS.forEach(function (srv) {
+          byServer.set(srv, 0);
+        });
+
+        const staffDirByAlias = new Map();
+        (state.staffUsers || []).forEach(function (u) {
+          if (!u || !u.alias) return;
+          staffDirByAlias.set(String(u.alias).trim().toLowerCase(), u);
+        });
+
+        reports.forEach(function (r) {
+          if (r.severity === 'Grave') graves += 1;
+          else if (r.severity === 'Media') medias += 1;
+          else leves += 1;
+
+          const aliasDisplay = String(r.staffAlias || '-').trim() || '-';
+          const aliasKeyNorm = aliasDisplay.toLowerCase();
+          if (!byStaff.has(aliasKeyNorm)) {
+            const dir = staffDirByAlias.get(aliasKeyNorm);
+            byStaff.set(aliasKeyNorm, {
+              alias: dir ? dir.alias : aliasDisplay,
+              avatarUrl: dir && isSafeMediaSrc(dir.avatarUrl) ? dir.avatarUrl : '/fma-logo.png',
+              discordUsername: dir ? dir.discordUsername : '',
+              total: 0,
+              graves: 0,
+              medias: 0,
+              leves: 0,
+              lastAt: r.createdAt
+            });
+          }
+          const st = byStaff.get(aliasKeyNorm);
+          st.total += 1;
+          if (r.severity === 'Grave') st.graves += 1;
+          else if (r.severity === 'Media') st.medias += 1;
+          else st.leves += 1;
+          if ((Date.parse(r.createdAt) || 0) > (Date.parse(st.lastAt) || 0)) {
+            st.lastAt = r.createdAt;
+          }
+
+          const srvName = String(r.server || 'Otro').trim() || 'Otro';
+          byServer.set(srvName, (byServer.get(srvName) || 0) + 1);
+
+          const rawReason = String(r.reason || 'Sin especificar').trim();
+          const reasonNorm = rawReason.toLowerCase();
+          if (!byReason.has(reasonNorm)) {
+            byReason.set(reasonNorm, { label: rawReason, count: 0 });
+          }
+          byReason.get(reasonNorm).count += 1;
+
+          const tName = String(r.type || 'Aviso').trim() || 'Aviso';
+          byType.set(tName, (byType.get(tName) || 0) + 1);
+        });
+
+        const staffRanking = Array.from(byStaff.values()).sort(function (a, b) {
+          if (b.total !== a.total) return b.total - a.total;
+          return (Date.parse(b.lastAt) || 0) - (Date.parse(a.lastAt) || 0);
+        });
+        const maxStaffCount = staffRanking.length > 0 ? Math.max(1, staffRanking[0].total) : 1;
+
+        const serverList = Array.from(byServer.entries())
+          .map(function (entry) { return { name: entry[0], count: entry[1] }; })
+          .sort(function (a, b) { return b.count - a.count; });
+        const topServer = serverList[0] && serverList[0].count > 0 ? serverList[0] : null;
+        const maxServerCount = serverList.length > 0 ? Math.max(1, serverList[0].count) : 1;
+
+        const reasonList = Array.from(byReason.values()).sort(function (a, b) { return b.count - a.count; });
+        const topReason = reasonList[0] || null;
+        const maxReasonCount = reasonList.length > 0 ? Math.max(1, reasonList[0].count) : 1;
+
+        const typeList = Array.from(byType.entries())
+          .map(function (entry) { return { name: entry[0], count: entry[1] }; })
+          .sort(function (a, b) { return b.count - a.count; });
+
+        const periodLabel = period === '7d' ? 'Últimos 7 días' : (period === '30d' ? 'Últimos 30 días' : 'Todo el historial');
+
+        const rankRowsHtml = staffRanking.length === 0
+          ? '<div class="empty-state">' + iconSvg('chart', 34) + '<h3>Sin sanciones en este periodo</h3><p>Prueba cambiando el filtro temporal o actualiza desde la nube.</p></div>'
+          : (
+            '<table class="resp-table">' +
+            '<thead><tr>' +
+            '<th>Puesto</th>' +
+            '<th>Staff</th>' +
+            '<th style="text-align:right;">Reportes</th>' +
+            '<th>Actividad</th>' +
+            '<th>Gravedad</th>' +
+            '<th>Último reporte</th>' +
+            '</tr></thead>' +
+            '<tbody>' +
+            staffRanking.map(function (s, idx) {
+              const pct = Math.round((s.total / maxStaffCount) * 100);
+              return (
+                '<tr>' +
+                '<td data-label="Puesto"><span class="rank-num' + (idx < 3 ? ' top' : '') + '">#' + (idx + 1) + '</span></td>' +
+                '<td data-label="Staff">' +
+                '<div class="staff-user-cell">' +
+                '<img src="' + escapeHtml(s.avatarUrl) + '" alt="" class="staff-avatar-img" loading="lazy" />' +
+                '<div class="td-stack">' +
+                '<span class="td-strong">' + escapeHtml(s.alias) + '</span>' +
+                (s.discordUsername ? '<span class="row-meta">@' + escapeHtml(s.discordUsername) + '</span>' : '') +
+                '</div>' +
+                '</div>' +
+                '</td>' +
+                '<td data-label="Reportes" class="td-num td-strong">' + s.total + '</td>' +
+                '<td data-label="Actividad" style="min-width:140px;">' +
+                '<div class="stats-bar-track"><div class="stats-bar-fill" style="width:' + pct + '%;"></div></div>' +
+                '</td>' +
+                '<td data-label="Gravedad"><span class="row-meta">' + s.graves + 'G · ' + s.medias + 'M · ' + s.leves + 'L</span></td>' +
+                '<td data-label="Último reporte" class="mono" style="white-space:nowrap;">' + escapeHtml(formatDate(s.lastAt)) + '</td>' +
+                '</tr>'
+              );
+            }).join('') +
+            '</tbody></table>'
+          );
+
+        const serversHtml = serverList.map(function (s) {
+          const pct = total > 0 ? Math.round((s.count / total) * 100) : 0;
+          const barW = s.count > 0 ? Math.max(6, Math.round((s.count / maxServerCount) * 100)) : 0;
+          return (
+            '<div class="stats-bar-row">' +
+            '<div class="stats-bar-top">' +
+            '<span class="stats-bar-name">' + escapeHtml(s.name) + '</span>' +
+            '<span class="stats-bar-count">' + s.count + ' (' + pct + '%)</span>' +
+            '</div>' +
+            '<div class="stats-bar-track"><div class="stats-bar-fill" style="width:' + barW + '%;"></div></div>' +
+            '</div>'
+          );
+        }).join('');
+
+        const reasonsHtml = reasonList.length === 0
+          ? '<p class="row-meta">Sin motivos registrados en este periodo.</p>'
+          : reasonList.slice(0, 6).map(function (item) {
+              const barW = Math.max(8, Math.round((item.count / maxReasonCount) * 100));
+              return (
+                '<div class="stats-bar-row">' +
+                '<div class="stats-bar-top">' +
+                '<span class="stats-bar-name" title="' + escapeHtml(item.label) + '">' + escapeHtml(item.label) + '</span>' +
+                '<span class="stats-bar-count">' + item.count + '</span>' +
+                '</div>' +
+                '<div class="stats-bar-track"><div class="stats-bar-fill" style="width:' + barW + '%;"></div></div>' +
+                '</div>'
+              );
+            }).join('');
+
+        const typesHtml = typeList.length === 0
+          ? ''
+          : '<div class="summary-strip" style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border-neutral);">' +
+            typeList.map(function (t) {
+              return '<span class="summary-item"><strong>' + t.count + '</strong>' + escapeHtml(t.name) + '</span>';
+            }).join('') +
+            '</div>';
+
+        container.innerHTML =
+          '<div class="view-header">' +
+          '<div>' +
+          '<h2 class="view-title">Estadísticas y ranking</h2>' +
+          '<p class="view-desc">Resumen de actividad del equipo, servidores y motivos (' + escapeHtml(periodLabel) + ').</p>' +
+          '</div>' +
+          '<div class="header-actions">' +
+          '<div class="period-tabs" role="tablist" aria-label="Periodo de estadísticas">' +
+          '<button type="button" class="period-tab' + (period === '7d' ? ' active' : '') + '" data-stats-period="7d">7 días</button>' +
+          '<button type="button" class="period-tab' + (period === '30d' ? ' active' : '') + '" data-stats-period="30d">30 días</button>' +
+          '<button type="button" class="period-tab' + (period === 'all' ? ' active' : '') + '" data-stats-period="all">Todo</button>' +
+          '</div>' +
+          '<button type="button" class="btn btn-secondary btn-sm" id="btn-refresh-stats">Actualizar</button>' +
+          '</div>' +
+          '</div>' +
+
+          '<div class="stats-kpi-grid">' +
+          '<div class="stats-kpi-card">' +
+          '<div class="stats-kpi-label">Sanciones enviadas</div>' +
+          '<div class="stats-kpi-value">' + total + '</div>' +
+          '<div class="stats-kpi-sub">' + graves + ' graves · ' + medias + ' medias · ' + leves + ' leves</div>' +
+          '</div>' +
+          '<div class="stats-kpi-card">' +
+          '<div class="stats-kpi-label">Staff activos</div>' +
+          '<div class="stats-kpi-value">' + staffRanking.length + '</div>' +
+          '<div class="stats-kpi-sub">De ' + (state.staffUsers ? state.staffUsers.length : 0) + ' registrados con Discord</div>' +
+          '</div>' +
+          '<div class="stats-kpi-card">' +
+          '<div class="stats-kpi-label">Servidor líder</div>' +
+          '<div class="stats-kpi-value">' + escapeHtml(topServer ? topServer.name : '-') + '</div>' +
+          '<div class="stats-kpi-sub">' + (topServer ? (topServer.count + ' reporte(s) en el periodo') : 'Sin reportes aún') + '</div>' +
+          '</div>' +
+          '<div class="stats-kpi-card">' +
+          '<div class="stats-kpi-label">Motivo principal</div>' +
+          '<div class="stats-kpi-value" style="font-size:18px;">' + escapeHtml(topReason ? topReason.label : '-') + '</div>' +
+          '<div class="stats-kpi-sub">' + (topReason ? (topReason.count + ' coincidencia(s)') : 'Sin datos aún') + '</div>' +
+          '</div>' +
+          '</div>' +
+
+          '<div class="panel">' +
+          '<div class="section-heading"><span>Ranking del Staff</span><span class="section-sub">' + staffRanking.length + ' participante(s)</span></div>' +
+          '<div class="table-wrap">' + rankRowsHtml + '</div>' +
+          '</div>' +
+
+          '<div class="stats-grid-2">' +
+          '<div class="panel">' +
+          '<div class="section-heading"><span>Actividad por servidor</span><span class="section-sub">' + escapeHtml(periodLabel) + '</span></div>' +
+          '<div class="stats-bar-list">' + serversHtml + '</div>' +
+          typesHtml +
+          '</div>' +
+          '<div class="panel">' +
+          '<div class="section-heading"><span>Motivos más frecuentes</span><span class="section-sub">Top 6</span></div>' +
+          '<div class="stats-bar-list">' + reasonsHtml + '</div>' +
+          '</div>' +
+          '</div>';
+
+        container.querySelectorAll('[data-stats-period]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            state.statsPeriod = btn.getAttribute('data-stats-period') || '7d';
+            renderOwnerStatsPanel();
+          });
+        });
+
+        container.querySelector('#btn-refresh-stats').addEventListener('click', async function () {
+          const btn = container.querySelector('#btn-refresh-stats');
+          btn.disabled = true;
+          try {
+            const sdk = await CloudBridge.ensure();
+            if (sdk) await CloudBridge.waitForAuthReady(sdk);
+            if (CloudBridge.isReady(sdk)) {
+              await DataStore.syncFromFirestore(sdk, { skipReportsRead: false });
+              state._statsCloudSynced = true;
+              renderNav();
+              renderOwnerStatsPanel();
+              showToast('Estadísticas actualizadas desde la nube.', 'success');
+            } else {
+              renderOwnerStatsPanel();
+              showToast('Mostrando datos guardados localmente.', 'info');
+            }
+          } finally {
+            btn.disabled = false;
+          }
+        });
+
+        if (!state._statsCloudSynced && navigator.onLine) {
+          state._statsCloudSynced = true;
+          CloudBridge.ensure().then(async function (sdk) {
+            if (!sdk) return;
+            await CloudBridge.waitForAuthReady(sdk);
+            if (!CloudBridge.isReady(sdk)) return;
+            await DataStore.syncFromFirestore(sdk, { skipReportsRead: false });
+            if (state.activeTab === 'stats' && isOwner()) {
+              renderNav();
+              renderOwnerStatsPanel();
+            }
+          }).catch(function () {});
+        }
+      }
+
+      /* =====================================================================
          MENU EXCLUSIVO "STAFF REGISTRADOS" (SOLO 2 CUENTAS ADMIN)
          ===================================================================== */
       function renderOwnerStaffPanel() {
@@ -6432,12 +7169,14 @@
         });
 
         const adminsCount = list.filter(function (u) { return ownerIdsSet.has(String(u.discordId)); }).length;
+        const curAnn = state.announcement || { title: '', message: '', priority: 'info', active: false };
+        const annActive = !!(curAnn && curAnn.active);
 
         container.innerHTML =
           '<div class="view-header">' +
           '<div>' +
           '<h2 class="view-title">Staff registrados</h2>' +
-          '<p class="view-desc">Miembros verificados obligatoriamente con Discord (los alias anteriores fueron eliminados).</p>' +
+          '<p class="view-desc">Miembros verificados obligatoriamente con Discord y anuncios globales para todo el equipo.</p>' +
           '</div>' +
           '<div class="summary-strip">' +
           '<span class="summary-item"><strong>' + list.length + '</strong>registrados con Discord</span>' +
@@ -6445,6 +7184,39 @@
           '<button type="button" class="btn btn-ghost btn-sm" id="btn-open-owner-guide-staff">Guía Owner</button>' +
           '</div>' +
           '</div>' +
+
+          '<div class="panel announce-composer">' +
+          '<div class="announce-composer-head">' +
+          '<div class="section-heading" style="margin:0;border:none;padding:0;"><span>Anuncio global para el equipo</span></div>' +
+          '<span class="announce-status-tag' + (annActive ? ' active' : '') + '">' + (annActive ? 'Visible para todo el Staff' : 'Sin anuncio activo') + '</span>' +
+          '</div>' +
+          '<div id="announce-feedback" class="form-notice hidden" role="status"></div>' +
+          '<form id="owner-announce-form" novalidate>' +
+          '<div class="announce-composer-grid">' +
+          '<div class="field">' +
+          '<label class="field-label" for="inp-ann-title"><span>Título del aviso</span></label>' +
+          '<input id="inp-ann-title" type="text" class="input" maxlength="80" placeholder="Ej: Nuevas reglas en DUEL o recordatorio" value="' + escapeHtml(curAnn.title || '') + '" />' +
+          '</div>' +
+          '<div class="field">' +
+          '<label class="field-label" for="inp-ann-prio"><span>Prioridad</span></label>' +
+          '<select id="inp-ann-prio" class="select">' +
+          '<option value="info"' + (curAnn.priority === 'info' ? ' selected' : '') + '>Informativo</option>' +
+          '<option value="importante"' + (curAnn.priority === 'importante' ? ' selected' : '') + '>Importante</option>' +
+          '<option value="urgente"' + (curAnn.priority === 'urgente' ? ' selected' : '') + '>Urgente</option>' +
+          '</select>' +
+          '</div>' +
+          '</div>' +
+          '<div class="field">' +
+          '<label class="field-label" for="inp-ann-msg"><span>Mensaje para todo el Staff</span></label>' +
+          '<textarea id="inp-ann-msg" class="textarea" style="min-height:78px;" maxlength="600" placeholder="Escribe el aviso que aparecerá arriba en el panel de todos los moderadores...">' + escapeHtml(curAnn.message || '') + '</textarea>' +
+          '</div>' +
+          '<div class="form-actions" style="margin-top:12px;">' +
+          '<button type="submit" class="btn btn-primary btn-sm" id="btn-publish-ann">' + (annActive ? 'Actualizar anuncio' : 'Publicar anuncio') + '</button>' +
+          (annActive ? '<button type="button" class="btn btn-ghost btn-sm" id="btn-disable-ann">Desactivar anuncio</button>' : '') +
+          '</div>' +
+          '</form>' +
+          '</div>' +
+
           '<div class="panel">' +
           '<div class="toolbar">' +
           '<div class="search-box">' +
@@ -6522,6 +7294,61 @@
           clearTimeout(staffSearchTimer);
           staffSearchTimer = setTimeout(drawStaffRows, 100);
         });
+
+        const annForm = container.querySelector('#owner-announce-form');
+        if (annForm) {
+          annForm.addEventListener('submit', async function (e) {
+            e.preventDefault();
+            const titleVal = container.querySelector('#inp-ann-title').value.trim();
+            const prioVal = container.querySelector('#inp-ann-prio').value;
+            const msgVal = container.querySelector('#inp-ann-msg').value.trim();
+            if (!titleVal || !msgVal) {
+              setNotice('announce-feedback', 'Escribe un título y un mensaje para publicar el anuncio.', 'error');
+              return;
+            }
+            const pubBtn = container.querySelector('#btn-publish-ann');
+            pubBtn.disabled = true;
+            try {
+              const res = await DataStore.saveAnnouncementOwner({
+                title: titleVal,
+                message: msgVal,
+                priority: prioVal,
+                active: true
+              });
+              renderOwnerStaffPanel();
+              showToast(res.cloudSaved ? 'Anuncio publicado para todo el equipo.' : 'Anuncio guardado localmente (pendiente de permisos en nube).', res.cloudSaved ? 'success' : 'info');
+            } catch (err) {
+              setNotice('announce-feedback', err && err.message ? err.message : 'No se pudo guardar el anuncio.', 'error');
+            } finally {
+              pubBtn.disabled = false;
+            }
+          });
+        }
+
+        const disableAnnBtn = container.querySelector('#btn-disable-ann');
+        if (disableAnnBtn) {
+          disableAnnBtn.addEventListener('click', async function () {
+            disableAnnBtn.disabled = true;
+            try {
+              const titleVal = container.querySelector('#inp-ann-title').value.trim() || (curAnn.title || 'Aviso del equipo');
+              const prioVal = container.querySelector('#inp-ann-prio').value || 'info';
+              const msgVal = container.querySelector('#inp-ann-msg').value.trim() || (curAnn.message || 'Sin detalles');
+              await DataStore.saveAnnouncementOwner({
+                title: titleVal,
+                message: msgVal,
+                priority: prioVal,
+                active: false
+              });
+              renderOwnerStaffPanel();
+              showToast('Anuncio desactivado.', 'info');
+            } catch (err) {
+              showToast(err && err.message ? err.message : 'No se pudo desactivar.', 'error');
+            } finally {
+              disableAnnBtn.disabled = false;
+            }
+          });
+        }
+
         const staffGuideBtn = container.querySelector('#btn-open-owner-guide-staff');
         if (staffGuideBtn) {
           staffGuideBtn.addEventListener('click', function () {
@@ -6579,13 +7406,18 @@
         auth.classList.remove('hidden', 'auth-entering');
         void auth.offsetWidth;
         auth.classList.add('auth-entering');
-        ['view-discord', 'view-staff'].forEach(function (vid) {
+        ['view-discord', 'view-staff', 'view-stats'].forEach(function (vid) {
           const el = document.getElementById(vid);
           if (el) {
             el.innerHTML = '';
             el.classList.add('hidden');
           }
         });
+        const annEl = document.getElementById('global-announcement-banner');
+        if (annEl) {
+          annEl.innerHTML = '';
+          annEl.className = 'hidden';
+        }
         document.getElementById('desktop-nav').innerHTML = '';
         document.getElementById('mobile-nav').innerHTML = '';
         setNotice('auth-feedback', '', '');
@@ -7061,8 +7893,10 @@
 
       function refreshActiveView() {
         renderNav();
+        renderGlobalAnnouncementBanner();
         if (state.activeTab === 'history') renderHistoryView();
         if (state.activeTab === 'players') renderPlayersView();
+        if (state.activeTab === 'stats' && isOwner()) renderOwnerStatsPanel();
         if (state.activeTab === 'staff' && isOwner()) renderOwnerStaffPanel();
         if (state.activeTab === 'discord' && isOwner()) renderOwnerDiscordPanel();
         if (state.activeTab === 'new') renderNewSummary();

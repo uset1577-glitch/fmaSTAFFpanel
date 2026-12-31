@@ -144,6 +144,19 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidGlobalAnnouncement(data) {
+      return data.keys().hasAll(['id', 'title', 'message', 'priority', 'active', 'authorAlias', 'updatedByUid', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'title', 'message', 'priority', 'active', 'authorAlias', 'updatedByUid', 'updatedAt'])
+        && data.id is string && data.id == 'announcement'
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 80
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 600
+        && data.priority is string && data.priority in ['info', 'importante', 'urgente']
+        && data.active is bool
+        && data.authorAlias is string && data.authorAlias.size() >= 1 && data.authorAlias.size() <= 32
+        && data.updatedByUid is string && isValidId(data.updatedByUid)
+        && data.updatedAt is timestamp;
+    }
+
     // Startup connectivity check doc
     match /test/connection {
       allow get: if isSignedIn();
@@ -282,25 +295,33 @@ service cloud.firestore {
       allow delete: if isValidId(pbDocId) && isOwner();
     }
 
-    // config: owner exclusively writes/lists/deletes; staff can only get exact doc 'discord' silently to send reports
+    // config: owner exclusively writes/lists/deletes; staff can only get exact docs 'discord' and 'announcement'
     match /config/{configId} {
-      allow get: if isValidId(configId) && (isOwner() || (configId == 'discord' && isStaffOrOwner()));
+      allow get: if isValidId(configId) && (isOwner() || ((configId == 'discord' || configId == 'announcement') && isStaffOrOwner()));
       allow list: if isOwner();
       allow create: if isSignedIn()
         && isValidId(configId)
-        && configId == 'discord'
-        && isValidDiscordConfig(incoming())
-        && isOwner()
-        && incoming().updatedByUid == request.auth.uid
-        && incoming().updatedAt == request.time;
-      allow update: if isSignedIn()
-        && isValidId(configId)
-        && configId == 'discord'
-        && isValidDiscordConfig(incoming())
         && isOwner()
         && incoming().updatedByUid == request.auth.uid
         && incoming().updatedAt == request.time
-        && incoming().diff(existing()).affectedKeys().hasOnly(['discordWebhookUrl', 'webhooks', 'activeCount', 'status', 'updatedByUid', 'updatedAt']);
+        && (
+          (configId == 'discord' && isValidDiscordConfig(incoming())) ||
+          (configId == 'announcement' && isValidGlobalAnnouncement(incoming()))
+        );
+      allow update: if isSignedIn()
+        && isValidId(configId)
+        && isOwner()
+        && incoming().updatedByUid == request.auth.uid
+        && incoming().updatedAt == request.time
+        && (
+          (configId == 'discord'
+            && isValidDiscordConfig(incoming())
+            && incoming().diff(existing()).affectedKeys().hasOnly(['discordWebhookUrl', 'webhooks', 'activeCount', 'status', 'updatedByUid', 'updatedAt'])) ||
+          (configId == 'announcement'
+            && isValidGlobalAnnouncement(incoming())
+            && incoming().id == existing().id
+            && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'message', 'priority', 'active', 'authorAlias', 'updatedByUid', 'updatedAt']))
+        );
       allow delete: if isValidId(configId) && isOwner();
     }
   }
